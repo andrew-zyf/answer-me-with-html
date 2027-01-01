@@ -18,7 +18,7 @@ const SETTLE_MS = 400;              // web fonts and the sheet planner need a be
 // screen-media list, plus the remark popover, new-version notice and table controls / sort indicators, which only @media print hides.
 const CHROME_CSS = `.am-width-handle, .am-width-panel, .am-width-trigger,
 .am-toolbar, .am-reply, .am-reply-bar, .am-comment, .am-comment-btn, .am-remark-pop,
-.am-update, .am-btn--update, .am-btn--export, .am-export, .am-lightbox, .am-image-lightbox, .am-code-copy, .am-diagram-expand, .am-toc, .am-delta-switch, .am-table-controls {
+.am-update, .am-btn--update, .am-btn--export, .am-btn--details-toggle, .am-export, .am-lightbox, .am-image-lightbox, .am-code-copy, .am-diagram-expand, .am-toc, .am-delta-switch, .am-table-controls {
   display: none !important;
 }
 .am-table-sort::after { content: none !important; }
@@ -57,7 +57,16 @@ function gapCut(start, target, boxes) {
 }
 
 // Write the PDF and/or the PNG slices and return the files written, in that order. The CLI prints them.
-export async function exportPage(file, { pdf, png, env = process.env, onFile = () => {}, onWarn = () => {} } = {}) {
+export async function exportPage(file, {
+  pdf,
+  png,
+  width = VIEWPORT,
+  expandDetails = false,
+  fullPage = false,
+  env = process.env,
+  onFile = () => {},
+  onWarn = () => {},
+} = {}) {
   if (typeof WebSocket === 'undefined') throw new ExportError('Export needs Node.js 22 or later (built-in WebSocket)');
   // The page holds the source draft in #am-source, so writing the PDF over it would lose the draft.
   if (pdf && existsSync(pdf) && sameFile(pdf, file)) {
@@ -93,7 +102,7 @@ export async function exportPage(file, { pdf, png, env = process.env, onFile = (
   const page = await openPage(pathToFileURL(file).href, {
     env,
     chromePath: chrome,
-    width: VIEWPORT,
+    width,
     height: 900,
     deviceScaleFactor: DEVICE_SCALE,
     media: 'screen',
@@ -101,7 +110,7 @@ export async function exportPage(file, { pdf, png, env = process.env, onFile = (
   const written = [];
   try {
     if (pdf) {
-      const writtenPdf = await writePdf(page, pdf);
+      const writtenPdf = await writePdf(page, pdf, { expandDetails });
       // Once the PDF exists, identity catches links and case aliases on macOS / Windows, including parents that
       // were missing during preflight. Check before any PNG can overwrite the PDF or cleanup can unlink its target.
       if (png) checkPdfCollision(file, pdf, png);
@@ -109,7 +118,7 @@ export async function exportPage(file, { pdf, png, env = process.env, onFile = (
       onFile(writtenPdf);
     }
     if (png) {
-      const writtenPngs = await writePngSlices(page, file, png, onWarn, inputStat);
+      const writtenPngs = await writePngSlices(page, file, png, onWarn, inputStat, { width, expandDetails, fullPage });
       written.push(...writtenPngs);
       writtenPngs.forEach(onFile);
     }
@@ -138,9 +147,15 @@ function checkPdfCollision(file, pdf, png) {
   }
 }
 
-async function writePdf(page, file) {
+async function writePdf(page, file, { expandDetails = false } = {}) {
   // Print media: the page's own @media print rules, and the layout runtime's beforeprint / afterprint handling.
   await page.page('Emulation.setEmulatedMedia', { media: 'print' });
+  if (expandDetails) {
+    await page.evaluate(`(() => {
+      for (const el of document.querySelectorAll('.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)')) el.open = true;
+      return true;
+    })()`);
+  }
   await settle(page);
   const { data } = await page.page('Page.printToPDF', {
     printBackground: true,
@@ -163,14 +178,18 @@ async function writePdf(page, file) {
 // A PNG per slice, named <page-name>-1.png, -2.png ... in the folder the user gave (created when missing).
 // After a successful write, leftover <name>-<n>.png files from an earlier export of this page are removed, so a
 // shorter page does not leave higher-numbered slices behind. The removal runs only once every slice is written.
-export async function writePngSlices(page, htmlFile, folder, onWarn = () => {}, inputStat = statSync(htmlFile)) {
+export async function writePngSlices(page, htmlFile, folder, onWarn = () => {}, inputStat = statSync(htmlFile), { width = VIEWPORT, expandDetails = false, fullPage = false } = {}) {
   await page.page('Emulation.setEmulatedMedia', { media: 'screen' });
   await settle(page);
+  const expandSnippet = expandDetails
+    ? `for (const el of document.querySelectorAll('.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)')) el.open = true;`
+    : '';
   const layout = await page.evaluate(`(async () => {
     // A steps block in a picture shows its numbers and its list, not the bar and the boxes of a reader's selection.
     for (const el of document.querySelectorAll('.am-steps--live')) el.classList.remove('am-steps--live');
     // An explorer page opens in its explorer view; a picture shows the Document view.
     document.documentElement.classList.remove('am-ex');
+    ${expandSnippet}
     await document.fonts.ready;
     await new Promise((r) => setTimeout(r, ${SETTLE_MS}));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -198,7 +217,7 @@ export async function writePngSlices(page, htmlFile, folder, onWarn = () => {}, 
     throw new ExportError(`Cannot use the PNG folder ${folder}: ${e.message}`);
   }
 
-  const cuts = slicePoints(layout.height, layout.boxes, MAX_SLICE);
+  const cuts = fullPage ? [] : slicePoints(layout.height, layout.boxes, MAX_SLICE);
   const name = sliceName(htmlFile);
   const bounds = [0, ...cuts, layout.height];
   const written = [];
@@ -210,7 +229,7 @@ export async function writePngSlices(page, htmlFile, folder, onWarn = () => {}, 
       format: 'png',
       // Capture each slice of the full page, not just the part inside a 900px viewport.
       captureBeyondViewport: true,
-      clip: { x: 0, y: top, width: VIEWPORT, height, scale: 1 },
+      clip: { x: 0, y: top, width, height, scale: 1 },
     });
     const file = join(folder, `${name}-${i}.png`);
     // A slice path that is a link to the page would write PNG bytes over the page.

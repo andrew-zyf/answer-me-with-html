@@ -3,7 +3,7 @@
 - **Date:** 2027-01-01
 - **Verdict:** adapt
 - **Ask from:** andrew-zyf (Q0–Q11 interview)
-- **Outcome:** pending
+- **Outcome:** implemented (Phase 1–3 complete locally on `az/enhancements`; live Chrome E2E pending on a Chrome-equipped host)
 
 ## Claim
 
@@ -100,6 +100,24 @@
   - 代表性中文看板常规渲染：`539,610 -> 545,543`字节（`+1.10%`），耗时中位数`165.3 -> 168.4 ms`（`+1.88%`，阈值`<=15%`）。
   - 代表性中文看板`--clean`外发渲染：`517,944`字节（`-4.02%`），零泄露审计8项全`0`（`tool_name`/`generator`/`am_source`/`colophon`/`reply_btn`/`remark_btn`/`export_btn`/`update_div`）。
 
-**下一步**：
-1. 请`andrew-zyf`确认Phase 2实测结果；
-2. 启动**Phase 3**（原生`am verify`真浏览器双视口+SVG/交互终审、`am export`新增`--width`/`--expand-details`/`--full-page`、22份历史样本验收与Magpie部署方案确认）。
+### Phase 3实测结果（2027-01-01）
+- **新增独立模块**：`src/az/verify.js`（静态7项+CDP浏览器11项检查、`--static-only`/`--json`/`--expect-clean`/`--strict-narrow`/`--strict-p1`、复用`src/page.js`的`readPage()`满足`test/page-format.test.js`）、`test/az-phase3.test.js`（静态规则、mock-CDP适配器、CLI退出码与`export`新参数单测）。
+- **轻触上游文件**：`src/chrome.js`（增加向后兼容的`on()`事件订阅与`beforeNavigate`/`onEvent`钩子）、`src/export.js`（`CHROME_CSS`隐藏`.am-btn--details-toggle`；新增`--width`/`--expand-details`/`--full-page`，保留既有5参签名）、`src/cli.js`（注册`verify`子命令、`help verify`及`export`新参数校验）。
+- **测试**：`npm run build && npm test` **2020 tests / 1738 pass / 0 fail / 282 skipped / 11.0s**（含全部115个上游测试文件、`test/page-format.test.js`、`test/language.test.js`、`test/page-export.test.js`及`az-phase1`/`az-phase2`/`az-phase3`）。注：首轮`npm test`被`test/page-format.test.js`拦截`src/az/verify.js`手写`id="am-source"`正则，改为复用`readPage(html).source`后全绿。
+- **22份工作区历史样本回放**（从`#am-source`解出，经`am render`常规/`--clean`双轨重建，再用`am verify --static-only --json`及`--expect-clean`验收；临时目录已清理）：
+  - `total=22`、`renderErrors=0`、`normalPass=22/22`、`cleanPass=22/22`、`issuesByRule={}`、`cleanIssuesByRule={}`。
+- **最终护栏对比（vs上游`v0.6.6` `0cb929d`）**：
+  - `skills/answer-me-with-html/scripts/am.mjs`：`1,304,385 -> 1,349,736`字节（`+3.48%`，阈值`<=15%`）。
+  - 代表性中文看板常规渲染：`539,610 -> 545,543`字节（`+1.10%`，阈值`<=15%`）。
+  - 代表性中文看板`--clean`外发渲染：`517,944`字节（`-4.02%`），零泄露审计全通过。
+  - 代表性中文看板渲染耗时中位数：`165.3 -> 164.9 ms`（`-0.24%`，`[164.5, 164.9, 165.7]`，阈值`<=15%`）。
+  - 变更规模（含Phase 1–3）：`src/az/`下新增7个独立模块+3个`test/az-*.test.js`+2个`src/themes/az-*.css`+`src/runtime/az-details.js`；触达上游源码/构建文件15个（均保持薄钩子，未修改布局引擎）。
+- **明确未验证项（诚实披露）**：
+  - **真浏览器CDP E2E未在`az-m2m`运行**：`az-m2m`未安装Google Chrome/Chromium（且按macOS零干扰约束不启动`ego lite.app`），`am verify`真浏览器路径与`am export`新参数仅通过mock-CDP单测覆盖，需在装有Chrome的宿主补跑实测。
+  - **`G4`上游合并冲突数未实测**：待上游发布下一小版本tag时跑`git merge --no-commit --no-ff`确认实际冲突文件是否`<=3`。
+  - **`elemental.py`检查器缺失**：本机`empirical-research`技能包未附带`tools/elemental.py`，未执行该自动检查。
+
+**下一步（待用户拍板）**：
+- **A**：将本地`az/enhancements`构建产物替换至Magpie技能源并同步（执行前先备份既有配置与技能目录）；
+- **B**：将`az/enhancements`推送至个人远端`fork`（`andrew-zyf/answer-me-with-html`）；
+- **C**：暂仅保留本地，等在装有Chrome的宿主补跑真浏览器E2E验收后再决定合并与部署。

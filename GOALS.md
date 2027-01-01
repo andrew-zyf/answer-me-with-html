@@ -77,4 +77,5 @@ a baseline, a target, and a guardrail. Ordering = priority when goals conflict.
      them; they are the evidence the system works. -->
 
 - 2027-01-01 — Phase 1子目标`Markdown与<details>管线`就绪：`19/19`样本外链含`target="_blank"`、`0`裸`**`、`0` SVG远程导入；护栏`am.mjs` `+1.15%`、HTML体积`+0.98%`、渲染耗时`+1.12%`、`2011/2011`测试零失败。
-- 2027-01-01 — Phase 2子目标`外发脱敏与SVG离线净化`及`--no-overwrite`/`--asset-dir`/默认`cols`/`chart`/`limits`护栏就绪：`--clean`产物8项敏感残留全`0`且体积`-4.02%`；常规护栏`am.mjs` `+1.76%`、HTML体积`+1.10%`、耗时`+1.88%`、`2016/2016`测试零失败（`G1`–`G4`整体待Phase 3收口）。
+- 2027-01-01 — Phase 2子目标`外发脱敏与SVG离线净化`及`--no-overwrite`/`--asset-dir`/默认`cols`/`chart`/`limits`护栏就绪：`--clean`产物8项敏感残留全`0`且体积`-4.02%`；常规护栏`am.mjs` `+1.76%`、HTML体积`+1.10%`、耗时`+1.88%`、`2016/2016`测试零失败。
+- 2027-01-01 — Phase 3静态检查、`am verify`（静态+CDP适配器）、`am export`（`--width`/`--expand-details`/`--full-page`）及22份工作区样本静态回放就绪：`2020`项测试（`1738`通过/`0`失败/`282`跳过，`11.0s`）；`22/22`常规+`22/22` `--clean`零渲染错误、零静态问题；`am.mjs`=`1,349,736`字节（`+3.48%`），代表性中文看板常规体积`545,543`字节（`+1.10%`）、`--clean`体积`517,944`字节（`-4.02%`）、中位耗时`164.9 ms`（`-0.24%`）。**待补测**：`az-m2m`未安装Chrome/Chromium（且按零干扰原则不启动`ego lite`），真浏览器CDP端到端验收需在装有Chrome的宿主补跑；`G4`的“合入上游冲突≤3个文件”待首次同步新上游tag时实测验证。

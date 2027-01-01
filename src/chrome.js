@@ -54,6 +54,8 @@ export async function openPage(url, {
   media,
   flags = [],
   scriptError = 'Page script error',
+  beforeNavigate,
+  onEvent,
 } = {}) {
   if (!chromePath) throw new ExportError('No Chrome / Chromium / Edge found. Set the browser path with the AM_CHROME environment variable');
 
@@ -90,9 +92,11 @@ export async function openPage(url, {
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
     const page = (method, params) => cdp.send(method, params, sessionId);
+    const unlisten = onEvent ? cdp.on(onEvent) : null;
     if (width) await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
     if (media) await page('Emulation.setEmulatedMedia', { media });
     await page('Page.enable');
+    if (beforeNavigate) await beforeNavigate(page);
     // about:blank is already loaded, and Page.enable does not replay its load event, so this waiter is the navigation's.
     const loaded = cdp.once('Page.loadEventFired');
     await page('Page.navigate', { url });
@@ -102,7 +106,9 @@ export async function openPage(url, {
       if (r.exceptionDetails) throw new ExportError(`${scriptError}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
       return r.result.value;
     };
-    return { page, evaluate, close, tmp, chrome };
+    const origClose = close;
+    const wrappedClose = async () => { unlisten?.(); await origClose(); };
+    return { page, evaluate, close: wrappedClose, tmp, chrome };
   } catch (e) {
     await close();
     throw e;
@@ -152,6 +158,7 @@ export function connect(url) {
     const ws = new WebSocket(url);
     const pending = new Map();
     const waiters = new Map();
+    const listeners = new Set();
     let id = 0;
     ws.addEventListener('error', () => reject(new ExportError('Cannot connect to Chrome DevTools')));
     ws.addEventListener('message', (ev) => {
@@ -161,9 +168,12 @@ export function connect(url) {
         pending.delete(msg.id);
         if (msg.error) fail(new ExportError(`CDP ${msg.error.message}`));
         else ok(msg.result);
-      } else if (msg.method && waiters.has(msg.method)) {
-        waiters.get(msg.method)(msg.params);
-        waiters.delete(msg.method);
+      } else if (msg.method) {
+        if (waiters.has(msg.method)) {
+          waiters.get(msg.method)(msg.params);
+          waiters.delete(msg.method);
+        }
+        for (const fn of listeners) fn(msg.method, msg.params);
       }
     });
     ws.addEventListener('open', () => resolve({
@@ -179,6 +189,7 @@ export function connect(url) {
         });
       },
       once: (method) => new Promise((r) => waiters.set(method, r)),
+      on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
       close: () => ws.close(),
     }));
   });

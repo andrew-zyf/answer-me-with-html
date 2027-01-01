@@ -30,7 +30,7 @@ var init_temml = __esm({
 
 // src/cli.js
 import { parseArgs } from "node:util";
-import { readFileSync as readFileSync12, writeFileSync as writeFileSync9, mkdirSync as mkdirSync6, existsSync as existsSync10, rmSync as rmSync8, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
+import { readFileSync as readFileSync13, writeFileSync as writeFileSync9, mkdirSync as mkdirSync6, existsSync as existsSync10, rmSync as rmSync8, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
 
 // src/assets.js
 var VERSION = "0.6.6";
@@ -14541,7 +14541,9 @@ async function openPage(url, {
   deviceScaleFactor = 1,
   media,
   flags = [],
-  scriptError = "Page script error"
+  scriptError = "Page script error",
+  beforeNavigate,
+  onEvent
 } = {}) {
   if (!chromePath) throw new ExportError("No Chrome / Chromium / Edge found. Set the browser path with the AM_CHROME environment variable");
   const tmp = mkdtempSync2(join9(tmpdir3(), "am-chrome-"));
@@ -14582,9 +14584,11 @@ async function openPage(url, {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
     const page = (method, params) => cdp.send(method, params, sessionId);
+    const unlisten = onEvent ? cdp.on(onEvent) : null;
     if (width) await page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
     if (media) await page("Emulation.setEmulatedMedia", { media });
     await page("Page.enable");
+    if (beforeNavigate) await beforeNavigate(page);
     const loaded = cdp.once("Page.loadEventFired");
     await page("Page.navigate", { url });
     await waitForLoad(loaded);
@@ -14593,7 +14597,12 @@ async function openPage(url, {
       if (r.exceptionDetails) throw new ExportError(`${scriptError}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
       return r.result.value;
     };
-    return { page, evaluate, close, tmp, chrome };
+    const origClose = close;
+    const wrappedClose = async () => {
+      unlisten?.();
+      await origClose();
+    };
+    return { page, evaluate, close: wrappedClose, tmp, chrome };
   } catch (e) {
     await close();
     throw e;
@@ -14635,6 +14644,7 @@ function connect(url) {
     const ws = new WebSocket(url);
     const pending = /* @__PURE__ */ new Map();
     const waiters = /* @__PURE__ */ new Map();
+    const listeners = /* @__PURE__ */ new Set();
     let id = 0;
     ws.addEventListener("error", () => reject(new ExportError("Cannot connect to Chrome DevTools")));
     ws.addEventListener("message", (ev) => {
@@ -14644,9 +14654,12 @@ function connect(url) {
         pending.delete(msg.id);
         if (msg.error) fail(new ExportError(`CDP ${msg.error.message}`));
         else ok(msg.result);
-      } else if (msg.method && waiters.has(msg.method)) {
-        waiters.get(msg.method)(msg.params);
-        waiters.delete(msg.method);
+      } else if (msg.method) {
+        if (waiters.has(msg.method)) {
+          waiters.get(msg.method)(msg.params);
+          waiters.delete(msg.method);
+        }
+        for (const fn3 of listeners) fn3(msg.method, msg.params);
       }
     });
     ws.addEventListener("open", () => resolve9({
@@ -14668,6 +14681,10 @@ function connect(url) {
         });
       },
       once: (method) => new Promise((r) => waiters.set(method, r)),
+      on: (fn3) => {
+        listeners.add(fn3);
+        return () => listeners.delete(fn3);
+      },
       close: () => ws.close()
     }));
   });
@@ -14815,7 +14832,7 @@ var MAX_SLICE = 1800;
 var SETTLE_MS = 400;
 var CHROME_CSS = `.am-width-handle, .am-width-panel, .am-width-trigger,
 .am-toolbar, .am-reply, .am-reply-bar, .am-comment, .am-comment-btn, .am-remark-pop,
-.am-update, .am-btn--update, .am-btn--export, .am-export, .am-lightbox, .am-image-lightbox, .am-code-copy, .am-diagram-expand, .am-toc, .am-delta-switch, .am-table-controls {
+.am-update, .am-btn--update, .am-btn--export, .am-btn--details-toggle, .am-export, .am-lightbox, .am-image-lightbox, .am-code-copy, .am-diagram-expand, .am-toc, .am-delta-switch, .am-table-controls {
   display: none !important;
 }
 .am-table-sort::after { content: none !important; }
@@ -14843,9 +14860,18 @@ function gapCut(start, target, boxes) {
     y = box.top;
   }
 }
-async function exportPage(file, { pdf, png, env = process.env, onFile = () => {
-}, onWarn = () => {
-} } = {}) {
+async function exportPage(file, {
+  pdf,
+  png,
+  width = VIEWPORT,
+  expandDetails = false,
+  fullPage = false,
+  env = process.env,
+  onFile = () => {
+  },
+  onWarn = () => {
+  }
+} = {}) {
   if (typeof WebSocket === "undefined") throw new ExportError("Export needs Node.js 22 or later (built-in WebSocket)");
   if (pdf && existsSync6(pdf) && sameFile(pdf, file)) {
     throw new ExportError(`The PDF ${pdf} is the input page: choose another file name`);
@@ -14875,7 +14901,7 @@ async function exportPage(file, { pdf, png, env = process.env, onFile = () => {
   const page = await openPage(pathToFileURL2(file).href, {
     env,
     chromePath: chrome,
-    width: VIEWPORT,
+    width,
     height: 900,
     deviceScaleFactor: DEVICE_SCALE,
     media: "screen"
@@ -14883,13 +14909,13 @@ async function exportPage(file, { pdf, png, env = process.env, onFile = () => {
   const written = [];
   try {
     if (pdf) {
-      const writtenPdf = await writePdf(page, pdf);
+      const writtenPdf = await writePdf(page, pdf, { expandDetails });
       if (png) checkPdfCollision(file, pdf, png);
       written.push(writtenPdf);
       onFile(writtenPdf);
     }
     if (png) {
-      const writtenPngs = await writePngSlices(page, file, png, onWarn, inputStat);
+      const writtenPngs = await writePngSlices(page, file, png, onWarn, inputStat, { width, expandDetails, fullPage });
       written.push(...writtenPngs);
       writtenPngs.forEach(onFile);
     }
@@ -14916,8 +14942,14 @@ function checkPdfCollision(file, pdf, png) {
     }
   }
 }
-async function writePdf(page, file) {
+async function writePdf(page, file, { expandDetails = false } = {}) {
   await page.page("Emulation.setEmulatedMedia", { media: "print" });
+  if (expandDetails) {
+    await page.evaluate(`(() => {
+      for (const el of document.querySelectorAll('.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)')) el.open = true;
+      return true;
+    })()`);
+  }
   await settle2(page);
   const { data } = await page.page("Page.printToPDF", {
     printBackground: true,
@@ -14938,14 +14970,16 @@ async function writePdf(page, file) {
   return file;
 }
 async function writePngSlices(page, htmlFile, folder, onWarn = () => {
-}, inputStat = statSync6(htmlFile)) {
+}, inputStat = statSync6(htmlFile), { width = VIEWPORT, expandDetails = false, fullPage = false } = {}) {
   await page.page("Emulation.setEmulatedMedia", { media: "screen" });
   await settle2(page);
+  const expandSnippet = expandDetails ? `for (const el of document.querySelectorAll('.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)')) el.open = true;` : "";
   const layout5 = await page.evaluate(`(async () => {
     // A steps block in a picture shows its numbers and its list, not the bar and the boxes of a reader's selection.
     for (const el of document.querySelectorAll('.am-steps--live')) el.classList.remove('am-steps--live');
     // An explorer page opens in its explorer view; a picture shows the Document view.
     document.documentElement.classList.remove('am-ex');
+    ${expandSnippet}
     await document.fonts.ready;
     await new Promise((r) => setTimeout(r, ${SETTLE_MS}));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -14971,7 +15005,7 @@ async function writePngSlices(page, htmlFile, folder, onWarn = () => {
   } catch (e) {
     throw new ExportError(`Cannot use the PNG folder ${folder}: ${e.message}`);
   }
-  const cuts = slicePoints(layout5.height, layout5.boxes, MAX_SLICE);
+  const cuts = fullPage ? [] : slicePoints(layout5.height, layout5.boxes, MAX_SLICE);
   const name2 = sliceName(htmlFile);
   const bounds = [0, ...cuts, layout5.height];
   const written = [];
@@ -14983,7 +15017,7 @@ async function writePngSlices(page, htmlFile, folder, onWarn = () => {
       format: "png",
       // Capture each slice of the full page, not just the part inside a 900px viewport.
       captureBeyondViewport: true,
-      clip: { x: 0, y: top2, width: VIEWPORT, height, scale: 1 }
+      clip: { x: 0, y: top2, width, height, scale: 1 }
     });
     const file = join11(folder, `${name2}-${i}.png`);
     if (isInputFile(file, htmlFile, inputStat)) throw new ExportError(`The PNG ${file} is the input page: choose another folder`);
@@ -16016,6 +16050,448 @@ function nextVersionedPath(filePath) {
   return join14(dir, `${baseStem}_v${maxVer + 1}${ext}`);
 }
 
+// src/az/verify.js
+import { readFileSync as readFileSync12 } from "node:fs";
+import { pathToFileURL as pathToFileURL3 } from "node:url";
+var VERIFY_HELP = `Verify a rendered HTML page for offline safety, layout, and integrity
+
+Usage:
+  am verify <page.html> [--json] [--static-only] [--expect-clean]
+            [--width 1440] [--narrow-width 430] [--skip-narrow]
+            [--strict-narrow] [--strict-p1] [--chrome <path>]
+
+Static checks (always run, no Chrome needed):
+  P0  empty_page, duplicate_ids, broken_anchors, details_summary, external_assets, clean_leak (with --expect-clean)
+  P1  stray_bold (literal **...** markers in visible prose)
+
+Browser checks (run when Chrome / Chromium / Edge is available unless --static-only):
+  P0  console_errors, external_network_request, desktop_overflow, broken_images,
+      tiny_image, empty_panel, svg_overflow, svg_overlap, details_toggle
+  P1  narrow_overflow (becomes P0 with --strict-narrow)
+  P2  squeezed_cell (table cells narrower than 46 px with 6+ characters)
+
+Exit codes:
+  0  Pass (no P0 issues; and no P1 issues when --strict-p1 is set)
+  1  Verification failed (one or more blocking issues)
+  2  Invalid arguments or unreadable input file`;
+var REMOTE_SVG_RE = /(?:fonts\.googleapis\.com|@import\b[^\n;]*https?:\/\/|<link\b[^>]*https?:\/\/)/i;
+var CLEAN_SOURCE_RE = [
+  { label: "Answer me with HTML branding", re: /Answer me with HTML/i },
+  { label: "generator meta tag", re: /<meta\s+name="generator"/i },
+  { label: "colophon footer", re: /\bclass="[^"]*\bam-colophon\b/i }
+];
+var CLEAN_BODY_RE = [
+  { label: "review control (reply/remark/copy/export/update)", re: /\bam-btn--reply\b|\bam-btn--remark\b|data-am="copy"|\bam-btn--export\b|\bid="am-update"\b/i }
+];
+function stripTagBlocks(html, tag) {
+  return html.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, "gi"), "");
+}
+function stripNonVisibleHtml(html) {
+  let s = String(html ?? "");
+  s = s.replace(/<!--[\s\S]*?-->/g, "");
+  s = stripTagBlocks(s, "script");
+  s = stripTagBlocks(s, "style");
+  s = stripTagBlocks(s, "textarea");
+  return s;
+}
+function extractBody(html) {
+  const m = String(html ?? "").match(/<body\b[^>]*>([\s\S]*)<\/body>/i);
+  return m ? m[1] : String(html ?? "");
+}
+function decodeSvgDataUri(uri) {
+  const base64Match = uri.match(/^data:image\/svg\+xml;base64,([A-Za-z0-9+/=_-]+)$/i);
+  if (base64Match) {
+    try {
+      return Buffer.from(base64Match[1], "base64").toString("utf8");
+    } catch {
+      return "";
+    }
+  }
+  const commaIdx = uri.indexOf(",");
+  if (commaIdx === -1) return "";
+  const payload = uri.slice(commaIdx + 1);
+  try {
+    return decodeURIComponent(payload);
+  } catch {
+    return payload;
+  }
+}
+function pushIssue(issues, severity, rule, message, detail) {
+  const item = { severity, rule, message };
+  if (detail !== void 0) item.detail = detail;
+  issues.push(item);
+}
+function runStaticChecks(rawHtml, { expectClean = false } = {}) {
+  const html = String(rawHtml ?? "");
+  const issues = [];
+  const bodyHtml = extractBody(html);
+  const visibleBody = stripNonVisibleHtml(bodyHtml);
+  const bodyText = visibleBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const hasVisual = /<(?:img|svg|canvas|table|details|section)\b/i.test(visibleBody);
+  if (!bodyText && !hasVisual) {
+    pushIssue(issues, "P0", "empty_page", "Page body has no visible text or visual elements");
+  }
+  const idScanHtml = stripTagBlocks(visibleBody, "svg");
+  const idCounts = /* @__PURE__ */ new Map();
+  for (const m of idScanHtml.matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+    const id = (m[1] ?? m[2] ?? "").trim();
+    if (!id) continue;
+    idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+  }
+  const dupIds = [...idCounts.entries()].filter(([, n]) => n > 1).map(([id, n]) => `${id} (${n})`);
+  if (dupIds.length) {
+    pushIssue(issues, "P0", "duplicate_ids", `Duplicate DOM ids found: ${dupIds.slice(0, 8).join(", ")}`, dupIds);
+  }
+  const allIds = new Set(idCounts.keys());
+  for (const m of visibleBody.matchAll(/\b(?:id|name)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+    const id = (m[1] ?? m[2] ?? "").trim();
+    if (id) allIds.add(id);
+  }
+  const brokenAnchors = [];
+  for (const m of visibleBody.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"#([^"]+)"|'#([^']+)')/gi)) {
+    const rawTarget = (m[1] ?? m[2] ?? "").trim();
+    if (!rawTarget || rawTarget === "top") continue;
+    let target = rawTarget;
+    try {
+      target = decodeURIComponent(rawTarget);
+    } catch {
+    }
+    if (!allIds.has(target) && !allIds.has(rawTarget)) {
+      brokenAnchors.push(`#${rawTarget}`);
+    }
+  }
+  if (brokenAnchors.length) {
+    const unique = [...new Set(brokenAnchors)];
+    pushIssue(issues, "P0", "broken_anchors", `Broken in-page anchor links: ${unique.slice(0, 8).join(", ")}`, unique);
+  }
+  const drawerRe = /<details\b([^>]*)>([\s\S]*?)<\/details>/gi;
+  let badDetails = 0;
+  for (const m of visibleBody.matchAll(drawerRe)) {
+    const attrs = m[1] ?? "";
+    if (/\bam-ch-data\b|\bam-outline\b|\bam-reply-raw\b/i.test(attrs)) continue;
+    const inner = m[2] ?? "";
+    const sum2 = inner.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i);
+    const sumText = sum2 ? sum2[1].replace(/<[^>]+>/g, "").trim() : "";
+    if (!sum2 || !sumText) badDetails++;
+  }
+  if (badDetails > 0) {
+    pushIssue(issues, "P0", "details_summary", `${badDetails} user <details> block(s) missing a non-empty <summary>`, badDetails);
+  }
+  const externalFindings = [];
+  const headAndBodyNoSource = stripTagBlocks(stripTagBlocks(html.replace(/<!--[\s\S]*?-->/g, ""), "script"), "textarea");
+  for (const m of headAndBodyNoSource.matchAll(/<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+    const src = (m[1] ?? m[2] ?? "").trim();
+    if (/^(?:https?:)?\/\//i.test(src)) {
+      externalFindings.push(`img:${src}`);
+    } else if (/^data:image\/svg\+xml/i.test(src)) {
+      const svg = decodeSvgDataUri(src);
+      if (REMOTE_SVG_RE.test(svg)) externalFindings.push("svg-data-uri:remote-import");
+    }
+  }
+  for (const m of html.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<script\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+    const src = (m[1] ?? m[2] ?? "").trim();
+    if (/^(?:https?:)?\/\//i.test(src)) externalFindings.push(`script:${src}`);
+  }
+  for (const m of headAndBodyNoSource.matchAll(/<link\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>/gi)) {
+    const tag = m[0];
+    const href = (m[1] ?? m[2] ?? "").trim();
+    if (/^(?:https?:)?\/\//i.test(href) && /\brel\s*=\s*["']?(?:stylesheet|preload|preconnect|icon|font)/i.test(tag)) {
+      externalFindings.push(`link:${href}`);
+    }
+  }
+  for (const m of headAndBodyNoSource.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    const css = m[1].replace(/\/\*[\s\S]*?\*\//g, "");
+    if (/@import\s+(?:url\s*\(\s*["']?(?:https?:)?\/\/|["'](?:https?:)?\/\/)/i.test(css)) {
+      externalFindings.push("css:@import-remote");
+    }
+    if (/url\s*\(\s*["']?(?:https?:)?\/\//i.test(css)) {
+      externalFindings.push("css:url-remote");
+    }
+  }
+  for (const m of visibleBody.matchAll(/<svg\b[^>]*>([\s\S]*?)<\/svg>/gi)) {
+    if (REMOTE_SVG_RE.test(m[1])) externalFindings.push("inline-svg:remote-import");
+  }
+  if (externalFindings.length) {
+    const unique = [...new Set(externalFindings)];
+    pushIssue(issues, "P0", "external_assets", `External asset or remote font import detected: ${unique.slice(0, 6).join(", ")}`, unique);
+  }
+  let prose = visibleBody;
+  for (const tag of ["pre", "code", "svg", "math"]) prose = stripTagBlocks(prose, tag);
+  prose = prose.replace(/<[^>]+>/g, " ");
+  prose = prose.replace(/\$\$[\s\S]*?\$\$/g, " ").replace(/\$(?!\s)[^$\n]+?(?<!\s)\$/g, " ");
+  const strayMatches = prose.match(/\*\*[^\s*][^*\n]{0,120}?[^\s*]\*\*|\*\*[^\s*]\*\*/g) ?? [];
+  if (strayMatches.length) {
+    pushIssue(issues, "P1", "stray_bold", `${strayMatches.length} literal **...** bold marker(s) found in visible prose`, strayMatches.slice(0, 5));
+  }
+  if (expectClean) {
+    const leaks = [];
+    if (readPage(html).source != null) leaks.push("embedded #am-source textarea");
+    for (const check of CLEAN_SOURCE_RE) {
+      if (check.re.test(html)) leaks.push(check.label);
+    }
+    const cleanBody = stripTagBlocks(stripTagBlocks(html, "script"), "style");
+    for (const check of CLEAN_BODY_RE) {
+      if (check.re.test(cleanBody)) leaks.push(check.label);
+    }
+    if (leaks.length) {
+      pushIssue(issues, "P0", "clean_leak", `Clean-share leak detected: ${leaks.join(", ")}`, leaks);
+    }
+  }
+  return issues;
+}
+var DESKTOP_AUDIT_EXPR = `(() => {
+  const vw = window.innerWidth;
+  const scrollWidth = document.documentElement.scrollWidth;
+  const overflow = scrollWidth > vw + 1;
+
+  const brokenImages = [];
+  const tinyImages = [];
+  for (const img of document.querySelectorAll('img')) {
+    const r = img.getBoundingClientRect();
+    const src = (img.getAttribute('src') || '').slice(0, 60);
+    if (!img.complete || img.naturalWidth === 0) {
+      brokenImages.push(src || '(no src)');
+    } else if (img.closest('.am-md, figure') && r.width > 0 && r.height > 0 && r.width < 80 && r.height < 80) {
+      tinyImages.push({ src, width: Math.round(r.width), height: Math.round(r.height) });
+    }
+  }
+
+  const emptyPanels = [];
+  for (const panel of document.querySelectorAll('.am-panel')) {
+    const r = panel.getBoundingClientRect();
+    if (r.width > 0 && r.height < 36) {
+      emptyPanels.push(panel.id || panel.getAttribute('data-panel') || '(panel)');
+    }
+  }
+
+  const svgOverflows = [];
+  const svgOverlaps = [];
+  for (const svg of document.querySelectorAll('svg')) {
+    const sr = svg.getBoundingClientRect();
+    if (sr.width === 0 || sr.height === 0) continue;
+    const texts = [];
+    for (const t of svg.querySelectorAll('text')) {
+      if (t.closest('defs, clipPath, mask')) continue;
+      if (!t.textContent || !t.textContent.trim()) continue;
+      const r = t.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      texts.push({ r, label: t.textContent.trim().slice(0, 24) });
+      if (r.left < sr.left - 4 || r.right > sr.right + 4 || r.top < sr.top - 4 || r.bottom > sr.bottom + 4) {
+        svgOverflows.push(t.textContent.trim().slice(0, 24));
+      }
+    }
+    for (let i = 0; i < texts.length; i++) {
+      for (let j = i + 1; j < texts.length; j++) {
+        const a = texts[i].r;
+        const b = texts[j].r;
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 4 && oy > 4) {
+          svgOverlaps.push(texts[i].label + ' <> ' + texts[j].label);
+        }
+      }
+    }
+  }
+
+  const drawers = [...document.querySelectorAll('.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)')];
+  let detailsFailed = 0;
+  for (const d of drawers) {
+    const prev = d.open;
+    d.open = !prev;
+    if (d.open !== !prev) detailsFailed++;
+    d.open = prev;
+  }
+
+  const squeezedCells = [];
+  for (const cell of document.querySelectorAll('td, th')) {
+    const txt = (cell.textContent || '').trim();
+    if (txt.length < 6) continue;
+    const r = cell.getBoundingClientRect();
+    if (r.width > 0 && r.width < 46) {
+      squeezedCells.push({ text: txt.slice(0, 20), width: Math.round(r.width) });
+    }
+  }
+
+  return {
+    viewport: vw,
+    scrollWidth,
+    overflow,
+    brokenImages,
+    tinyImages,
+    emptyPanels,
+    svgOverflows,
+    svgOverlaps,
+    detailsTotal: drawers.length,
+    detailsFailed,
+    squeezedCells,
+  };
+})()`;
+var NARROW_AUDIT_EXPR = `(() => {
+  const vw = window.innerWidth;
+  const scrollWidth = document.documentElement.scrollWidth;
+  return { viewport: vw, scrollWidth, overflow: scrollWidth > vw + 1 };
+})()`;
+async function evaluateBrowserChecks(page, {
+  width = 1440,
+  height = 900,
+  narrowWidth = 430,
+  skipNarrow = false,
+  strictNarrow = false,
+  events = null
+} = {}) {
+  const issues = [];
+  if (events?.errors?.length) {
+    pushIssue(issues, "P0", "console_errors", `${events.errors.length} JS/console error(s) recorded`, events.errors.slice(0, 8));
+  }
+  if (events?.requests?.length) {
+    pushIssue(issues, "P0", "external_network_request", `${events.requests.length} external network request(s) blocked/observed`, events.requests.slice(0, 8));
+  }
+  if (page.page) {
+    await page.page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  }
+  const desktop = await page.evaluate(DESKTOP_AUDIT_EXPR);
+  if (desktop?.overflow) {
+    pushIssue(issues, "P0", "desktop_overflow", `Desktop horizontal overflow at ${desktop.viewport}px (scrollWidth=${desktop.scrollWidth}px)`, desktop);
+  }
+  if (desktop?.brokenImages?.length) {
+    pushIssue(issues, "P0", "broken_images", `${desktop.brokenImages.length} broken image(s)`, desktop.brokenImages);
+  }
+  if (desktop?.tinyImages?.length) {
+    pushIssue(issues, "P0", "tiny_image", `${desktop.tinyImages.length} tiny image(s) smaller than 80x80px`, desktop.tinyImages);
+  }
+  if (desktop?.emptyPanels?.length) {
+    pushIssue(issues, "P0", "empty_panel", `${desktop.emptyPanels.length} empty/collapsed panel(s) shorter than 36px`, desktop.emptyPanels);
+  }
+  if (desktop?.svgOverflows?.length) {
+    pushIssue(issues, "P0", "svg_overflow", `${desktop.svgOverflows.length} SVG text label(s) overflow their SVG bounds`, desktop.svgOverflows.slice(0, 8));
+  }
+  if (desktop?.svgOverlaps?.length) {
+    pushIssue(issues, "P0", "svg_overlap", `${desktop.svgOverlaps.length} overlapping SVG text label pair(s)`, desktop.svgOverlaps.slice(0, 8));
+  }
+  if (desktop?.detailsFailed > 0) {
+    pushIssue(issues, "P0", "details_toggle", `${desktop.detailsFailed} <details> drawer(s) failed to toggle`, { total: desktop.detailsTotal, failed: desktop.detailsFailed });
+  }
+  if (desktop?.squeezedCells?.length) {
+    pushIssue(issues, "P2", "squeezed_cell", `${desktop.squeezedCells.length} table cell(s) narrower than 46px with 6+ characters`, desktop.squeezedCells.slice(0, 8));
+  }
+  let narrow = null;
+  if (!skipNarrow) {
+    if (page.page) {
+      await page.page("Emulation.setDeviceMetricsOverride", { width: narrowWidth, height, deviceScaleFactor: 1, mobile: true });
+    }
+    narrow = await page.evaluate(NARROW_AUDIT_EXPR);
+    if (narrow?.overflow) {
+      pushIssue(
+        issues,
+        strictNarrow ? "P0" : "P1",
+        "narrow_overflow",
+        `Narrow viewport overflow at ${narrow.viewport}px (scrollWidth=${narrow.scrollWidth}px)`,
+        narrow
+      );
+    }
+    if (page.page) {
+      await page.page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    }
+  }
+  return { issues, metrics: { desktop, narrow } };
+}
+function summarizeReport(file, issues, { staticOnly, strictP1, checksRun, metrics = null }) {
+  const p0 = issues.filter((i) => i.severity === "P0").length;
+  const p1 = issues.filter((i) => i.severity === "P1").length;
+  const p2 = issues.filter((i) => i.severity === "P2").length;
+  const pass = p0 === 0 && (!strictP1 || p1 === 0);
+  return {
+    file,
+    pass,
+    staticOnly,
+    strictP1,
+    checksRun,
+    summary: { p0, p1, p2, total: issues.length },
+    issues,
+    ...metrics ? { metrics } : {}
+  };
+}
+function isExternalUrl(url) {
+  if (!url) return false;
+  return !/^(?:file:|data:|blob:|about:)/i.test(url);
+}
+async function verifyPage(file, {
+  width = 1440,
+  height = 900,
+  narrowWidth = 430,
+  skipNarrow = false,
+  strictNarrow = false,
+  strictP1 = false,
+  expectClean = false,
+  staticOnly = false,
+  chromePath,
+  env = process.env
+} = {}) {
+  const html = readFileSync12(file, "utf8");
+  const staticIssues = runStaticChecks(html, { expectClean });
+  if (staticOnly) {
+    return summarizeReport(file, staticIssues, {
+      staticOnly: true,
+      strictP1,
+      checksRun: ["static"]
+    });
+  }
+  if (typeof WebSocket === "undefined") {
+    throw new ExportError("Browser verification needs Node.js 22 or later (built-in WebSocket). Use --static-only otherwise");
+  }
+  const resolvedChrome = chromePath || findChrome(env);
+  if (!resolvedChrome) {
+    throw new ExportError("No Chrome / Chromium / Edge found. Set AM_CHROME or pass --static-only");
+  }
+  const events = { errors: [], requests: [] };
+  const page = await openPage(pathToFileURL3(file).href, {
+    env,
+    chromePath: resolvedChrome,
+    width,
+    height,
+    deviceScaleFactor: 1,
+    media: "screen",
+    beforeNavigate: async (send) => {
+      await send("Runtime.enable");
+      await send("Network.enable");
+    },
+    onEvent: (method, params) => {
+      if (method === "Runtime.exceptionThrown") {
+        const desc = params?.exceptionDetails?.exception?.description ?? params?.exceptionDetails?.text ?? "Uncaught exception";
+        events.errors.push(String(desc));
+      } else if (method === "Runtime.consoleAPICalled" && params?.type === "error") {
+        const msg = (params.args ?? []).map((a3) => a3.value ?? a3.description ?? "").join(" ").trim();
+        events.errors.push(msg || "Console error");
+      } else if (method === "Network.requestWillBeSent") {
+        const url = params?.request?.url ?? "";
+        if (isExternalUrl(url)) events.requests.push(url);
+      }
+    }
+  });
+  try {
+    const browser = await evaluateBrowserChecks(page, { width, height, narrowWidth, skipNarrow, strictNarrow, events });
+    return summarizeReport(file, [...staticIssues, ...browser.issues], {
+      staticOnly: false,
+      strictP1,
+      checksRun: ["static", "browser"],
+      metrics: browser.metrics
+    });
+  } finally {
+    await page.close();
+  }
+}
+function formatVerifyReport(report) {
+  const { p0, p1, p2 } = report.summary;
+  const mode = report.staticOnly ? "static-only" : "static+browser";
+  const head = `${report.pass ? "\u2713" : "\u2717"} verify ${report.file} (${mode}: P0=${p0} P1=${p1} P2=${p2})`;
+  if (!report.issues.length) return head;
+  const lines = [head];
+  for (const item of report.issues) {
+    lines.push(`  [${item.severity}] ${item.rule}: ${item.message}`);
+  }
+  return lines.join("\n");
+}
+
 // src/cli.js
 var MAX_LISTED_WARNINGS = 20;
 var USAGE = `Answer me with HTML ${VERSION} \u2014 renders a Markdown draft into a single-file HTML explainer page
@@ -16029,8 +16505,10 @@ Usage:
   am video  <file|->  [-o <file>] [--voice auto|elevenlabs|local|cmd|system|off | --audio-map <file.json>]
                       [--mp4] [--webm] [--no-open] [--theme ${["auto", ...themeNames("video")].join("|")}] [--mode light|dark]
                                                   render a video draft into a 3b1b-style explainer video player page (--mp4 / --webm also save a video file)
-  am export <page.html> [--pdf <file.pdf>] [--png <dir>]
+  am export <page.html> [--pdf <file.pdf>] [--png <dir>] [--width <px>] [--expand-details] [--full-page]
                         export a rendered page as an A4 PDF and/or as PNG slices for a chat app (needs Chrome)
+  am verify <page.html> [--json] [--static-only] [--expect-clean] [--width <px>] [--narrow-width <px>]
+                        verify offline safety, layout, SVG text, drawers, and links (uses Chrome unless --static-only)
   am lint   <file|->  [--style off|80|strict]     run only the STE controlled-writing check
   am config [set <key> <value> | get <key> | reset [key]]  show or change settings
   am serve  [--port 8765] [--lan | --tailscale | --public-url <origin>] [--secret-file <path>]  serve pages over http on 127.0.0.1 (--lan: on the local network; --tailscale: on your tailnet only); am render then prints a link:
@@ -16039,7 +16517,7 @@ Usage:
   am theme add <name> [--use] [--force]           install a theme from the catalog (answer-me-with-html.com/themes/); --use makes it the default
   am theme list [--remote] | update [name] | remove <name>  show, update or delete the themes in your themes folder
   am list                                         list templates, themes and components
-  am help [component|format|code|image|video|patch|theme|export]  show component syntax / page draft format / code block / image syntax / video draft format / patch / theme / export usage
+  am help [component|format|code|image|video|patch|theme|export|verify]  show component syntax / page draft format / code block / image syntax / video draft format / patch / theme / export / verify usage
 
 - A file argument of - reads from stdin (good for heredoc: am render - <<'EOF' ... EOF).
 - -o names an output file, for example -o page.html; it does not name a folder.
@@ -16236,6 +16714,17 @@ async function main(argv, io = {}) {
         webm: { type: "boolean" },
         pdf: { type: "string" },
         png: { type: "string" },
+        width: { type: "string" },
+        "narrow-width": { type: "string" },
+        "expand-details": { type: "boolean" },
+        "full-page": { type: "boolean" },
+        json: { type: "boolean" },
+        "static-only": { type: "boolean" },
+        "skip-narrow": { type: "boolean" },
+        "strict-narrow": { type: "boolean" },
+        "strict-p1": { type: "boolean" },
+        "expect-clean": { type: "boolean" },
+        chrome: { type: "string" },
         panel: { type: "string" },
         from: { type: "string" },
         days: { type: "string" },
@@ -16273,6 +16762,8 @@ ${USAGE}`);
       return withSource(arg, io, fail, (src, _baseDir, from) => cmdVideo(src, opts, ctx, from));
     case "export":
       return cmdExport(arg, opts, ctx);
+    case "verify":
+      return cmdVerify(arg, opts, ctx);
     case "lint":
       return withSource(arg, io, fail, (src) => cmdLint(src, opts, { print, fail }));
     case "config":
@@ -16304,7 +16795,7 @@ async function withSource(arg, io, fail, fn3) {
   const cwd = io.cwd ?? process.cwd();
   let src;
   try {
-    src = arg === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync12(resolve8(cwd, arg), "utf8");
+    src = arg === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync13(resolve8(cwd, arg), "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the draft: ${e.message}`);
     return 2;
@@ -16436,13 +16927,15 @@ function pagePath(arg, { env, io }, pages = join15(amHome(env), "pages")) {
 var EXPORT_HELP = `Export a rendered page as an A4 PDF and/or PNG slices for a chat app
 
 Usage:
-  am export <page.html> --pdf <file.pdf>
-  am export <page.html> --png <dir>
+  am export <page.html> --pdf <file.pdf> [--expand-details]
+  am export <page.html> --png <dir> [--width <px>] [--expand-details] [--full-page]
   am export <page.html> --pdf <file.pdf> --png <dir>
 
 - The page must be an existing .html file, opened as a file:// URL; am export does not change it.
 - --pdf writes an A4 PDF with the page's own print rules (@media print), background colors, no header and no footer.
-- --png writes <dir>/<page-name>-1.png, -2.png ... at 1200 CSS px wide and 2x (2400 px), in slices no taller than 1800 CSS px.
+- --png writes <dir>/<page-name>-1.png, -2.png ... at 1200 CSS px wide (or --width, 320 to 3840) and 2x, in slices no taller than 1800 CSS px.
+- --expand-details opens user <details> drawers before capturing PDF/PNG.
+- --full-page captures the whole page as a single PNG slice instead of splitting at 1800 CSS px.
   A cut falls in a gap between panels; a panel taller than 1800 CSS px is cut at the limit, so its text can span two PNG files.
   The toolbar, the reply and remark controls and the new-version notice are left out.
   A later export into the same folder removes <page-name>-<n>.png slices it did not write again. Other files stay.
@@ -16529,7 +17022,7 @@ async function cmdPatch(htmlArg, fromArg, opts, ctx) {
   const file = resolve8(cwd, htmlArg);
   let html;
   try {
-    html = readFileSync12(file, "utf8");
+    html = readFileSync13(file, "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the HTML: ${e.message}`);
     return 2;
@@ -16543,7 +17036,7 @@ async function cmdPatch(htmlArg, fromArg, opts, ctx) {
   const from = opts.from ?? fromArg;
   let replacement;
   try {
-    replacement = !from || from === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync12(resolve8(cwd, from), "utf8");
+    replacement = !from || from === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync13(resolve8(cwd, from), "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the new panel draft: ${e.message}`);
     return 2;
@@ -16625,12 +17118,82 @@ async function cmdExport(arg, opts, ctx) {
   }
   const pdf = opts.pdf === void 0 ? void 0 : resolve8(cwd, opts.pdf);
   const png = opts.png === void 0 ? void 0 : resolve8(cwd, opts.png);
+  let width;
+  if (opts.width !== void 0) {
+    const n = Number(opts.width);
+    if (!Number.isInteger(n) || n < 320 || n > 3840) {
+      fail("\u2717 --width needs an integer from 320 to 3840");
+      return 2;
+    }
+    width = n;
+  }
   try {
-    await exportPage(file, { pdf, png, env, onFile: (f2) => print(`\u2713 ${f2}`), onWarn: (message) => fail(`! ${message}`) });
+    await exportPage(file, {
+      pdf,
+      png,
+      width,
+      expandDetails: Boolean(opts["expand-details"]),
+      fullPage: Boolean(opts["full-page"]),
+      env,
+      onFile: (f2) => print(`\u2713 ${f2}`),
+      onWarn: (message) => fail(`! ${message}`)
+    });
     return 0;
   } catch (e) {
     if (!(e instanceof ExportError)) throw e;
     fail(`\u2717 Export failed: ${e.message}`);
+    return 1;
+  }
+}
+async function cmdVerify(arg, opts, ctx) {
+  const { fail, print, env, io } = ctx;
+  if (!arg) {
+    fail("\u2717 Missing the page argument: pass an existing .html file");
+    return 2;
+  }
+  const cwd = io.cwd ?? process.cwd();
+  const file = resolve8(cwd, arg);
+  let isPage;
+  try {
+    isPage = isHtmlPage(file);
+  } catch (e) {
+    fail(`\u2717 Cannot read the page ${arg}: ${e.message}`);
+    return 2;
+  }
+  if (!isPage) {
+    fail(`\u2717 ${arg} is not an existing .html file`);
+    return 2;
+  }
+  const parseWidth = (raw, flag, min, max, fallback) => {
+    if (raw === void 0) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      fail(`\u2717 ${flag} needs an integer from ${min} to ${max}`);
+      return null;
+    }
+    return n;
+  };
+  const width = parseWidth(opts.width, "--width", 320, 3840, 1440);
+  if (width === null) return 2;
+  const narrowWidth = parseWidth(opts["narrow-width"], "--narrow-width", 280, 1200, 430);
+  if (narrowWidth === null) return 2;
+  try {
+    const report = await verifyPage(file, {
+      width,
+      narrowWidth,
+      skipNarrow: Boolean(opts["skip-narrow"]),
+      strictNarrow: Boolean(opts["strict-narrow"]),
+      strictP1: Boolean(opts["strict-p1"]),
+      expectClean: Boolean(opts["expect-clean"]),
+      staticOnly: Boolean(opts["static-only"]),
+      chromePath: opts.chrome,
+      env
+    });
+    print(opts.json ? JSON.stringify(report, null, 2) : formatVerifyReport(report));
+    return report.pass ? 0 : 1;
+  } catch (e) {
+    if (!(e instanceof ExportError)) throw e;
+    fail(`\u2717 Verify failed: ${e.message}`);
     return 1;
   }
 }
@@ -17133,13 +17696,14 @@ function cmdHelp(name2, { print, fail }) {
   if (name2 === "code") return print(CODE_HELP), 0;
   if (name2 === "video") return print(VIDEO_FORMAT), 0;
   if (name2 === "export") return print(EXPORT_HELP), 0;
+  if (name2 === "verify") return print(VERIFY_HELP), 0;
   if (name2 === "patch") return print(PATCH_HELP), 0;
   if (name2 === "theme") return print(THEME_HELP), 0;
   if (name2 === "explorer") return print(EXPLORER_HELP), 0;
   if (name2 === "html" || name2 === "svg") return print(RAW_HELP.replace(/LANG/g, name2)), 0;
   const comp = COMPONENTS.get(name2);
   if (!comp) {
-    fail(`\u2717 No component named "${name2}". Available: ${[...COMPONENTS.keys()].join(", ")}, html, svg, format, code, image, video, export, patch, theme, explorer`);
+    fail(`\u2717 No component named "${name2}". Available: ${[...COMPONENTS.keys()].join(", ")}, html, svg, format, code, image, video, export, verify, patch, theme, explorer`);
     return 2;
   }
   print(`${comp.name} \u2014 ${comp.summary}

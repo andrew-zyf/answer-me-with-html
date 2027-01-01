@@ -37,6 +37,7 @@ import { runServe, serveLink, DEFAULT_PORT } from './serve.js';
 import { EXPLORER_HELP } from './explorer.js';
 import { isAzConfigKey, readAzConfig, setAzConfig, resetAzConfig, formatAzConfigLines } from './az/config.js';
 import { nextVersionedPath } from './az/versioning.js';
+import { verifyPage, formatVerifyReport, VERIFY_HELP } from './az/verify.js';
 
 const MAX_LISTED_WARNINGS = 20;
 
@@ -51,8 +52,10 @@ Usage:
   am video  <file|->  [-o <file>] [--voice auto|elevenlabs|local|cmd|system|off | --audio-map <file.json>]
                       [--mp4] [--webm] [--no-open] [--theme ${['auto', ...themeNames('video')].join('|')}] [--mode light|dark]
                                                   render a video draft into a 3b1b-style explainer video player page (--mp4 / --webm also save a video file)
-  am export <page.html> [--pdf <file.pdf>] [--png <dir>]
+  am export <page.html> [--pdf <file.pdf>] [--png <dir>] [--width <px>] [--expand-details] [--full-page]
                         export a rendered page as an A4 PDF and/or as PNG slices for a chat app (needs Chrome)
+  am verify <page.html> [--json] [--static-only] [--expect-clean] [--width <px>] [--narrow-width <px>]
+                        verify offline safety, layout, SVG text, drawers, and links (uses Chrome unless --static-only)
   am lint   <file|->  [--style off|80|strict]     run only the STE controlled-writing check
   am config [set <key> <value> | get <key> | reset [key]]  show or change settings
   am serve  [--port 8765] [--lan | --tailscale | --public-url <origin>] [--secret-file <path>]  serve pages over http on 127.0.0.1 (--lan: on the local network; --tailscale: on your tailnet only); am render then prints a link:
@@ -61,7 +64,7 @@ Usage:
   am theme add <name> [--use] [--force]           install a theme from the catalog (answer-me-with-html.com/themes/); --use makes it the default
   am theme list [--remote] | update [name] | remove <name>  show, update or delete the themes in your themes folder
   am list                                         list templates, themes and components
-  am help [component|format|code|image|video|patch|theme|export]  show component syntax / page draft format / code block / image syntax / video draft format / patch / theme / export usage
+  am help [component|format|code|image|video|patch|theme|export|verify]  show component syntax / page draft format / code block / image syntax / video draft format / patch / theme / export / verify usage
 
 - A file argument of - reads from stdin (good for heredoc: am render - <<'EOF' ... EOF).
 - -o names an output file, for example -o page.html; it does not name a folder.
@@ -264,6 +267,17 @@ export async function main(argv, io = {}) {
         webm: { type: 'boolean' },
         pdf: { type: 'string' },
         png: { type: 'string' },
+        width: { type: 'string' },
+        'narrow-width': { type: 'string' },
+        'expand-details': { type: 'boolean' },
+        'full-page': { type: 'boolean' },
+        json: { type: 'boolean' },
+        'static-only': { type: 'boolean' },
+        'skip-narrow': { type: 'boolean' },
+        'strict-narrow': { type: 'boolean' },
+        'strict-p1': { type: 'boolean' },
+        'expect-clean': { type: 'boolean' },
+        chrome: { type: 'string' },
         panel: { type: 'string' },
         from: { type: 'string' },
         days: { type: 'string' },
@@ -298,6 +312,7 @@ export async function main(argv, io = {}) {
     case 'patch': return cmdPatch(arg, rest[0], opts, ctx);
     case 'video': return withSource(arg, io, fail, (src, _baseDir, from) => cmdVideo(src, opts, ctx, from));
     case 'export': return cmdExport(arg, opts, ctx);
+    case 'verify': return cmdVerify(arg, opts, ctx);
     case 'lint': return withSource(arg, io, fail, (src) => cmdLint(src, opts, { print, fail }));
     case 'config': return cmdConfig([arg, ...rest].filter((x) => x !== undefined), ctx);
     case 'theme': return cmdTheme(arg, rest[0], opts, ctx);
@@ -490,13 +505,15 @@ function pagePath(arg, { env, io }, pages = join(amHome(env), 'pages')) {
 const EXPORT_HELP = `Export a rendered page as an A4 PDF and/or PNG slices for a chat app
 
 Usage:
-  am export <page.html> --pdf <file.pdf>
-  am export <page.html> --png <dir>
+  am export <page.html> --pdf <file.pdf> [--expand-details]
+  am export <page.html> --png <dir> [--width <px>] [--expand-details] [--full-page]
   am export <page.html> --pdf <file.pdf> --png <dir>
 
 - The page must be an existing .html file, opened as a file:// URL; am export does not change it.
 - --pdf writes an A4 PDF with the page's own print rules (@media print), background colors, no header and no footer.
-- --png writes <dir>/<page-name>-1.png, -2.png ... at 1200 CSS px wide and 2x (2400 px), in slices no taller than 1800 CSS px.
+- --png writes <dir>/<page-name>-1.png, -2.png ... at 1200 CSS px wide (or --width, 320 to 3840) and 2x, in slices no taller than 1800 CSS px.
+- --expand-details opens user <details> drawers before capturing PDF/PNG.
+- --full-page captures the whole page as a single PNG slice instead of splitting at 1800 CSS px.
   A cut falls in a gap between panels; a panel taller than 1800 CSS px is cut at the limit, so its text can span two PNG files.
   The toolbar, the reply and remark controls and the new-version notice are left out.
   A later export into the same folder removes <page-name>-<n>.png slices it did not write again. Other files stay.
@@ -689,12 +706,83 @@ async function cmdExport(arg, opts, ctx) {
   }
   const pdf = opts.pdf === undefined ? undefined : resolve(cwd, opts.pdf);
   const png = opts.png === undefined ? undefined : resolve(cwd, opts.png);
+  let width;
+  if (opts.width !== undefined) {
+    const n = Number(opts.width);
+    if (!Number.isInteger(n) || n < 320 || n > 3840) {
+      fail('✗ --width needs an integer from 320 to 3840');
+      return 2;
+    }
+    width = n;
+  }
   try {
-    await exportPage(file, { pdf, png, env, onFile: (f) => print(`✓ ${f}`), onWarn: (message) => fail(`! ${message}`) });
+    await exportPage(file, {
+      pdf,
+      png,
+      width,
+      expandDetails: Boolean(opts['expand-details']),
+      fullPage: Boolean(opts['full-page']),
+      env,
+      onFile: (f) => print(`✓ ${f}`),
+      onWarn: (message) => fail(`! ${message}`),
+    });
     return 0;
   } catch (e) {
     if (!(e instanceof ExportError)) throw e;
     fail(`✗ Export failed: ${e.message}`);
+    return 1;
+  }
+}
+
+async function cmdVerify(arg, opts, ctx) {
+  const { fail, print, env, io } = ctx;
+  if (!arg) {
+    fail('✗ Missing the page argument: pass an existing .html file');
+    return 2;
+  }
+  const cwd = io.cwd ?? process.cwd();
+  const file = resolve(cwd, arg);
+  let isPage;
+  try {
+    isPage = isHtmlPage(file);
+  } catch (e) {
+    fail(`✗ Cannot read the page ${arg}: ${e.message}`);
+    return 2;
+  }
+  if (!isPage) {
+    fail(`✗ ${arg} is not an existing .html file`);
+    return 2;
+  }
+  const parseWidth = (raw, flag, min, max, fallback) => {
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      fail(`✗ ${flag} needs an integer from ${min} to ${max}`);
+      return null;
+    }
+    return n;
+  };
+  const width = parseWidth(opts.width, '--width', 320, 3840, 1440);
+  if (width === null) return 2;
+  const narrowWidth = parseWidth(opts['narrow-width'], '--narrow-width', 280, 1200, 430);
+  if (narrowWidth === null) return 2;
+  try {
+    const report = await verifyPage(file, {
+      width,
+      narrowWidth,
+      skipNarrow: Boolean(opts['skip-narrow']),
+      strictNarrow: Boolean(opts['strict-narrow']),
+      strictP1: Boolean(opts['strict-p1']),
+      expectClean: Boolean(opts['expect-clean']),
+      staticOnly: Boolean(opts['static-only']),
+      chromePath: opts.chrome,
+      env,
+    });
+    print(opts.json ? JSON.stringify(report, null, 2) : formatVerifyReport(report));
+    return report.pass ? 0 : 1;
+  } catch (e) {
+    if (!(e instanceof ExportError)) throw e;
+    fail(`✗ Verify failed: ${e.message}`);
     return 1;
   }
 }
@@ -1280,13 +1368,14 @@ function cmdHelp(name, { print, fail }) {
   if (name === 'code') return print(CODE_HELP), 0;
   if (name === 'video') return print(VIDEO_FORMAT), 0;
   if (name === 'export') return print(EXPORT_HELP), 0;
+  if (name === 'verify') return print(VERIFY_HELP), 0;
   if (name === 'patch') return print(PATCH_HELP), 0;
   if (name === 'theme') return print(THEME_HELP), 0;
   if (name === 'explorer') return print(EXPLORER_HELP), 0;
   if (name === 'html' || name === 'svg') return print(RAW_HELP.replace(/LANG/g, name)), 0;
   const comp = COMPONENTS.get(name);
   if (!comp) {
-    fail(`✗ No component named "${name}". Available: ${[...COMPONENTS.keys()].join(', ')}, html, svg, format, code, image, video, export, patch, theme, explorer`);
+    fail(`✗ No component named "${name}". Available: ${[...COMPONENTS.keys()].join(', ')}, html, svg, format, code, image, video, export, verify, patch, theme, explorer`);
     return 2;
   }
   print(`${comp.name} — ${comp.summary}\n\n${comp.syntax}\n\nExample:\n${comp.specimen ?? comp.example}`);
