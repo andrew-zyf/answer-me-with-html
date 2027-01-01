@@ -308,11 +308,16 @@ const DESKTOP_AUDIT_EXPR = `(() => {
   };
 })()`;
 
-const NARROW_SETTLE_MS = 220; // > layout-dom.js RESIZE_DELAY (150 ms)
+const NARROW_SETTLE_MS = 700; // > layout-dom.js RESIZE_DELAY (150 ms) plus Chrome native resize debounce
 
 const buildNarrowAuditExpr = (targetWidth) => `(async () => {
-  window.dispatchEvent(new Event('resize'));
-  await new Promise((r) => setTimeout(r, ${NARROW_SETTLE_MS}));
+  const stillPlanned = () => matchMedia('(max-width: 760px)').matches && Boolean(document.querySelector('.am-col, .am-panel[style*="width"]'));
+  const deadline = Date.now() + ${NARROW_SETTLE_MS};
+  await new Promise((r) => setTimeout(r, 250));
+  if (stillPlanned()) window.dispatchEvent(new Event('resize'));
+  while (Date.now() < deadline && stillPlanned()) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const vw = window.innerWidth;
   const scrollWidth = document.documentElement.scrollWidth;
