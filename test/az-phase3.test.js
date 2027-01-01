@@ -80,6 +80,7 @@ test('az phase3: runStaticChecks detects every static rule without false positiv
 test('az phase3: evaluateBrowserChecks covers all browser rules via mock CDP page adapter', async () => {
   const calls = [];
   const viewports = [];
+  const evalExprs = [];
   const mockPage = {
     async page(method, params) {
       calls.push(method);
@@ -87,6 +88,7 @@ test('az phase3: evaluateBrowserChecks covers all browser rules via mock CDP pag
       return {};
     },
     async evaluate(expr) {
+      evalExprs.push(String(expr));
       if (expr.includes('brokenImages')) {
         return {
           viewport: 1440,
@@ -102,7 +104,7 @@ test('az phase3: evaluateBrowserChecks covers all browser rules via mock CDP pag
           squeezedCells: [{ text: 'LongValue', width: 32 }],
         };
       }
-      return { viewport: 430, scrollWidth: 500, overflow: true };
+      return { targetWidth: 430, viewport: 430, scrollWidth: 500, overflow: true };
     },
   };
 
@@ -125,9 +127,25 @@ test('az phase3: evaluateBrowserChecks covers all browser rules via mock CDP pag
   assert.equal(byRule.get('narrow_overflow'), 'P1');
   assert.deepEqual(viewports, [
     { width: 1440, mobile: false },
-    { width: 430, mobile: true },
+    { width: 430, mobile: false },
     { width: 1440, mobile: false },
   ]);
+  const narrowExpr = evalExprs.find((e) => !e.includes('brokenImages')) ?? '';
+  assert.match(narrowExpr, /setTimeout/);
+  assert.match(narrowExpr, /requestAnimationFrame/);
+
+  // A zoomed-out viewport (e.g., 813px when narrowWidth=430) must still trigger narrow_overflow.
+  const zoomedPage = {
+    async page() { return {}; },
+    async evaluate(expr) {
+      if (expr.includes('brokenImages')) return { viewport: 1440, scrollWidth: 1440, overflow: false };
+      return { targetWidth: 430, viewport: 813, scrollWidth: 813, overflow: false };
+    },
+  };
+  const zoomedRes = await evaluateBrowserChecks(zoomedPage, { narrowWidth: 430 });
+  assert.equal(zoomedRes.issues.find((i) => i.rule === 'narrow_overflow')?.severity, 'P1');
+  const zoomedStrict = await evaluateBrowserChecks(zoomedPage, { narrowWidth: 430, strictNarrow: true });
+  assert.equal(zoomedStrict.issues.find((i) => i.rule === 'narrow_overflow')?.severity, 'P0');
 
   // strictNarrow escalates narrow_overflow to P0; skipNarrow omits narrow audit.
   const strictRes = await evaluateBrowserChecks(mockPage, { strictNarrow: true });

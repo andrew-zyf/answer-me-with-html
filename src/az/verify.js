@@ -308,10 +308,16 @@ const DESKTOP_AUDIT_EXPR = `(() => {
   };
 })()`;
 
-const NARROW_AUDIT_EXPR = `(() => {
+const NARROW_SETTLE_MS = 220; // > layout-dom.js RESIZE_DELAY (150 ms)
+
+const buildNarrowAuditExpr = (targetWidth) => `(async () => {
+  window.dispatchEvent(new Event('resize'));
+  await new Promise((r) => setTimeout(r, ${NARROW_SETTLE_MS}));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const vw = window.innerWidth;
   const scrollWidth = document.documentElement.scrollWidth;
-  return { viewport: vw, scrollWidth, overflow: scrollWidth > vw + 1 };
+  const limit = Math.min(vw, ${targetWidth});
+  return { targetWidth: ${targetWidth}, viewport: vw, scrollWidth, overflow: scrollWidth > limit + 1 };
 })()`;
 
 // Run layout, SVG, image, drawer, and event checks through a CDP page handle.
@@ -364,15 +370,16 @@ export async function evaluateBrowserChecks(page, {
   let narrow = null;
   if (!skipNarrow) {
     if (page.page) {
-      await page.page('Emulation.setDeviceMetricsOverride', { width: narrowWidth, height, deviceScaleFactor: 1, mobile: true });
+      await page.page('Emulation.setDeviceMetricsOverride', { width: narrowWidth, height, deviceScaleFactor: 1, mobile: false });
     }
-    narrow = await page.evaluate(NARROW_AUDIT_EXPR);
-    if (narrow?.overflow) {
+    narrow = await page.evaluate(buildNarrowAuditExpr(narrowWidth));
+    const narrowOverflow = Boolean(narrow?.overflow) || (Number.isFinite(narrow?.scrollWidth) && narrow.scrollWidth > narrowWidth + 1);
+    if (narrowOverflow) {
       pushIssue(
         issues,
         strictNarrow ? 'P0' : 'P1',
         'narrow_overflow',
-        `Narrow viewport overflow at ${narrow.viewport}px (scrollWidth=${narrow.scrollWidth}px)`,
+        `Narrow viewport overflow at ${narrowWidth}px (viewport=${narrow.viewport}px, scrollWidth=${narrow.scrollWidth}px)`,
         narrow,
       );
     }
