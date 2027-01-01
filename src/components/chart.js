@@ -8,6 +8,7 @@ import { drawBars } from './chart-bar.js';
 import { drawLines } from './chart-line.js';
 import { drawPie } from './chart-pie.js';
 import { fmt, percent } from './chart-scale.js';
+import { normalizeGroupedNumber, checkPiePercentTotal } from '../az/chart-guard.js';
 
 const NUMBER = /^[+-]?\d+(?:\.\d+)?$/;
 const TYPES = ['bar', 'line', 'pie'];
@@ -34,9 +35,13 @@ Memcached  | 9   | 31
 - * before a label highlights the row. bar: with one series its bar uses the accent color, with several it keeps its series colors, and the other rows turn gray. line: the row's points are larger and carry their value, with a thin dashed guide line (several series: the values in a column beside it); the lines keep their colors. pie: the slice keeps its color and the other slices turn gray.
 - With more than one series the chart has a legend. Up to 12 bars carry their value; a collapsed table under the chart holds all the numbers.`,
   example: '```chart bar unit=ms\n       | p50 | p95\n* Redis     | 12  | 40\nMemcached   | 9   | 31\nPostgres    | 28  | 95\n```',
-  render(text, { args = '', dir = 'ltr', ui, video } = {}) {
+  render(text, { args = '', dir = 'ltr', ui, video, warn } = {}) {
     const options = parseOptions(args);
-    const data = parseChart(text, options.type);
+    const data = parseChart(text, options.type, { allowCommas: true });
+    if (options.type === 'pie' && typeof warn === 'function') {
+      const pieWarn = checkPiePercentTotal(data.rows, options.unit);
+      if (pieWarn) warn({ line: 0, message: pieWarn });
+    }
     const words = { ...EN_WORDS, ...ui?.chart };
     const label = diagramLabel({ ...ui, chart: words.name }, 'chart', data.rows.map((r) => r.label));
     const svg = draw(options, data, { dir, label });
@@ -62,11 +67,12 @@ export function parseOptions(args) {
 }
 
 // { series: [name] | null, rows: [{ label, values, hi, line }] } from the lines of the table. type sets the limits: bar, line or pie.
-export function parseChart(text, type = 'bar') {
+export function parseChart(text, type = 'bar', { allowCommas = false } = {}) {
   const lines = contentLines(text);
   if (!lines.length) throw new ComponentError('chart needs a table: a label and a number on each line', 1);
+  const normalize = allowCommas ? normalizeGroupedNumber : (c) => c;
   const head = fields(lines[0].text).slice(1);
-  const named = head.length > 0 && head.every((cell) => !NUMBER.test(cell));
+  const named = head.length > 0 && head.every((cell) => !NUMBER.test(normalize(cell)));
   const series = named ? head : null;
   if (named && head.includes('')) throw new ComponentError(`chart: a series name is empty: "${lines[0].text}"`, lines[0].line);
   const body = named ? lines.slice(1) : lines;
@@ -87,7 +93,7 @@ export function parseChart(text, type = 'bar') {
       const limit = type === 'pie' ? `${MAX_ROWS.pie} slices, one for each series color; this is slice ${i + 1}` : `${MAX_ROWS[type]} rows; this is row ${i + 1}`;
       throw new ComponentError(`chart ${type === 'pie' ? 'pie ' : ''}takes up to ${limit}`, line);
     }
-    return parseRow(t, line, width, series, type);
+    return parseRow(t, line, width, series, type, allowCommas);
   });
   if (type === 'pie' && !rows.some((r) => r.values[0] > 0)) {
     throw new ComponentError(`chart pie needs at least one value above 0, like "Redis | 12": "${body[0].text}"`, body[0].line);
@@ -95,8 +101,9 @@ export function parseChart(text, type = 'bar') {
   return { series, rows };
 }
 
-function parseRow(t, line, width, series, type) {
-  const [first, ...cells] = fields(t);
+function parseRow(t, line, width, series, type, allowCommas = false) {
+  const [first, ...rawCells] = fields(t);
+  const cells = allowCommas ? rawCells.map(normalizeGroupedNumber) : rawCells;
   const hi = first.startsWith('*');
   const label = hi ? first.slice(1).trim() : first;
   if (!label) throw new ComponentError(`chart row needs a label before the first |: "${t}"`, line);

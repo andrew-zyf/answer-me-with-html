@@ -91,6 +91,15 @@
   - 代表性中文看板渲染耗时中位数：`165.3 -> 167.1 ms`（`+1.12%`，阈值`<=15%`）。
 - **工作区5份真实样本回放**：外链`target="_blank"`覆盖`19/19`（`100%`）、裸`**`=`0`、SVG远程导入=`0`、用户`<details>`抽屉按需挂载`toggle=True`（纯图表`.am-ch-data`与无抽屉页`toggle=False`）。
 
+### Phase 2实测结果（2027-01-01）
+- **新增独立模块**：`src/az/config.js`（默认`cols`配置，不改动上游`src/config.js`与`test/config.test.js`）、`src/az/versioning.js`（`--no-overwrite`自动递增`_v2`/`_v3`）、`src/az/chart-guard.js`（浏览器安全，无Node内置依赖）、`test/az-phase2.test.js`。
+- **轻触上游文件**：`src/cli.js`、`src/render.js`、`src/images.js`、`src/templates/panel.js`、`src/components/chart.js`、`src/components/chart-bar.js`、`src/components/limits.js`、`src/themes/az-enhancements.css`（新增430px窄屏适配）。
+- **测试**：`npm test` **2016 tests / 1734 pass / 0 fail / 282 skipped / 11.0s**（含`test/config.test.js`、`test/chart.test.js`、`test/language.test.js`、`test/site.test.js`、`test/style-sanitizer.test.js`、`test/bundle.test.js`及全部`az-phase1`/`az-phase2`测试）。
+- **护栏对比（vs上游`v0.6.6`）**：
+  - `skills/answer-me-with-html/scripts/am.mjs`：`1,304,385 -> 1,327,367`字节（`+1.76%`，阈值`<=15%`）。
+  - 代表性中文看板常规渲染：`539,610 -> 545,543`字节（`+1.10%`），耗时中位数`165.3 -> 168.4 ms`（`+1.88%`，阈值`<=15%`）。
+  - 代表性中文看板`--clean`外发渲染：`517,944`字节（`-4.02%`），零泄露审计8项全`0`（`tool_name`/`generator`/`am_source`/`colophon`/`reply_btn`/`remark_btn`/`export_btn`/`update_div`）。
+
 **下一步**：
-1. 请`andrew-zyf`确认Phase 1实测结果；
-2. 启动**Phase 2**（`--clean` / `share: external`一键外发脱敏、`--no-overwrite`与`--asset-dir`、`config`默认`cols`、430px窄屏溢出修复、`chart`/`limits`千分位与混单位告警）。
+1. 请`andrew-zyf`确认Phase 2实测结果；
+2. 启动**Phase 3**（原生`am verify`真浏览器双视口+SVG/交互终审、`am export`新增`--width`/`--expand-details`/`--full-page`、22份历史样本验收与Magpie部署方案确认）。

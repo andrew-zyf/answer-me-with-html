@@ -35,13 +35,16 @@ import { readEmbeddedCode, MAX_CODE_LINES, LONG_CODE_LINES } from './code.js';
 import { languageIds } from './languages/registry.js';
 import { runServe, serveLink, DEFAULT_PORT } from './serve.js';
 import { EXPLORER_HELP } from './explorer.js';
+import { isAzConfigKey, readAzConfig, setAzConfig, resetAzConfig, formatAzConfigLines } from './az/config.js';
+import { nextVersionedPath } from './az/versioning.js';
 
 const MAX_LISTED_WARNINGS = 20;
 
 const USAGE = `Answer me with HTML ${VERSION} — renders a Markdown draft into a single-file HTML explainer page
 
 Usage:
-  am render <file|->  [-o <file>] [--replace <page>] [--no-open] [--theme ${['auto', ...themeNames('page')].join('|')}]
+  am render <file|->  [-o <file>] [--replace <page>] [--no-open] [--clean] [--no-overwrite] [--asset-dir <dir>]
+                      [--theme ${['auto', ...themeNames('page')].join('|')}]
                       [--template sheet|doc] [--style off|80|strict] [--mode auto|light|dark]
   am patch  <html> --panel <title> [file|-] [--from file] [--theme …] [--no-open]
                                                   replace one ## panel of an existing page and overwrite that HTML in place
@@ -247,6 +250,9 @@ export async function main(argv, io = {}) {
         out: { type: 'string', short: 'o' },
         replace: { type: 'string' },
         'no-open': { type: 'boolean' },
+        'no-overwrite': { type: 'boolean' },
+        'asset-dir': { type: 'string' },
+        clean: { type: 'boolean' },
         open: { type: 'boolean' },
         theme: { type: 'string' },
         template: { type: 'string' },
@@ -359,10 +365,12 @@ async function cmdRender(src, opts, ctx, baseDir, from) {
     return 2;
   }
   const { theme, mode, style } = config.values;
+  const azConfig = readAzConfig(ctx.env);
+  const assetDir = opts['asset-dir'] ? resolve(ctx.io.cwd ?? process.cwd(), opts['asset-dir']) : undefined;
   await loadMath(src);
   let result;
   try {
-    result = renderDoc(src, { theme: opts.theme, template: opts.template, style: opts.style, mode: opts.mode }, { theme, mode, style }, { themes: ctx.themes, baseDir, codeDir: ctx.io.cwd ?? process.cwd(), update: updateFor(config, ctx), closeAfter: config.values.close_after_reply, commentsOpen: config.values.comments_open, colophon: config.values.colophon, scale: config.values.scale, resize: config.values.resize });
+    result = renderDoc(src, { theme: opts.theme, template: opts.template, style: opts.style, mode: opts.mode }, { theme, mode, style, cols: azConfig.values.cols }, { themes: ctx.themes, baseDir, assetDir, codeDir: ctx.io.cwd ?? process.cwd(), update: updateFor(config, ctx), closeAfter: config.values.close_after_reply, commentsOpen: config.values.comments_open, colophon: config.values.colophon, scale: config.values.scale, resize: config.values.resize, clean: Boolean(opts.clean) });
   } catch (e) {
     return reportDraftError(e, src, from, ctx);
   }
@@ -833,7 +841,7 @@ function outputPath(dir, title, opts, { env, io, fail }, folder = join(amHome(en
       fail('✗ -o names a folder; give a file path, for example -o page.html');
       return null;
     }
-    return file;
+    return opts['no-overwrite'] ? nextVersionedPath(file) : file;
   }
   const file = join(folder, `${slug(title)}-${stamp(new Date(io.now?.() ?? Date.now()))}.html`);
   return opts.replace === undefined ? unusedPagePath(file) : file;
@@ -1155,16 +1163,21 @@ function cmdConfig(args, { print, fail, env, themes }) {
   try {
     if (action === 'set') {
       if (key === undefined || value === undefined) throw new ConfigError('Usage: am config set <key> <value>');
-      print(`✓ ${key} = ${showValue(setConfig(key, value, env, themes))}`);
+      print(`✓ ${key} = ${showValue(isAzConfigKey(key) ? setAzConfig(key, value, env) : setConfig(key, value, env, themes))}`);
       return 0;
     }
     if (action === 'get') {
-      if (!CONFIG_KEYS[key]) throw new ConfigError(`No setting named "${key}". Available: ${Object.keys(CONFIG_KEYS).join(' | ')}`);
+      if (isAzConfigKey(key)) {
+        print(showValue(readAzConfig(env).values[key]));
+        return 0;
+      }
+      if (!CONFIG_KEYS[key]) throw new ConfigError(`No setting named "${key}". Available: ${[...Object.keys(CONFIG_KEYS), 'cols'].join(' | ')}`);
       print(showValue(readConfig(env, themes).values[key]));
       return 0;
     }
     if (action === 'reset') {
-      resetConfig(key, env);
+      if (key !== undefined && isAzConfigKey(key)) resetAzConfig(key, env);
+      else resetConfig(key, env);
       print(key ? `✓ ${key} reset to default` : '✓ All settings reset to default');
       return 0;
     }
@@ -1187,6 +1200,7 @@ function cmdConfig(args, { print, fail, env, themes }) {
     const shown = showValue(values[k]);
     print(`${mark} ${k.padEnd(19)}${shown.length >= 10 ? `${shown} ` : shown.padEnd(10)}${spec.label} (${options})`);
   }
+  for (const line of formatAzConfigLines(env)) print(line);
   if (env.AM_NO_OPEN && env.AM_NO_OPEN !== '0') print('Note: the AM_NO_OPEN environment variable is set and overrides the open setting.');
   print('* marks a value you changed. Change: am config set <key> <value>; reset to default: am config reset [key]');
   return 0;

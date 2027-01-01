@@ -1,6 +1,7 @@
 // Limit bars (figure E): fill = current value (or the limit itself), vertical line = limit, over-limit in red. Bar length ∝ value, scale starts at 0, no broken axis.
 import { esc } from '../svg/text.js';
 import { ComponentError, contentLines, fields } from './error.js';
+import { checkLimitsMixedUnits } from '../az/chart-guard.js';
 
 const NICE_MAX = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 const NICE_STEP = [1, 2, 2.5, 5, 10];
@@ -34,9 +35,13 @@ label | limit | unit         ← limit only: the bar fills to the limit
 \`\`\`
 - A row turns red when the value is over the limit. The limit may be written as "max 20".`,
   example: '```limits\nProcedural sentence | 13 / 20 | words\nDescriptive sentence | max 25 | words\nNoun cluster | 4 / 3 | words | over\n```',
-  render(text, { dir = 'ltr', ui } = {}) {
+  render(text, { dir = 'ltr', ui, warn } = {}) {
     const rows = contentLines(text).map(({ text: t, line }) => parseRow(t, line));
     if (!rows.length) throw new ComponentError('limits needs at least one line', 1);
+    if (typeof warn === 'function') {
+      const mixWarn = checkLimitsMixedUnits(rows);
+      if (mixWarn) warn({ line: 0, message: mixWarn });
+    }
     const words = { ...EN_WORDS, ...ui?.limits };
     // Headroom only gives an over-limit value room to show. With no row over its limit (scores out of a maximum), each scale ends at its
     // limit, rounded up to a nice number, so the fills use the whole track (#471).

@@ -76,4 +76,5 @@ a baseline, a target, and a guardrail. Ordering = priority when goals conflict.
 <!-- Move achieved goals here with the date and final number. Don't delete
      them; they are the evidence the system works. -->
 
-- 2027-01-01 — Phase 1子目标`Markdown与<details>管线`就绪：`19/19`样本外链含`target="_blank"`、`0`裸`**`、`0` SVG远程导入；护栏`am.mjs` `+1.15%`、HTML体积`+0.98%`、渲染耗时`+1.12%`、`2011/2011`测试零失败（整体`G1`–`G4`待Phase 2–3收口后移入达标）。
+- 2027-01-01 — Phase 1子目标`Markdown与<details>管线`就绪：`19/19`样本外链含`target="_blank"`、`0`裸`**`、`0` SVG远程导入；护栏`am.mjs` `+1.15%`、HTML体积`+0.98%`、渲染耗时`+1.12%`、`2011/2011`测试零失败。
+- 2027-01-01 — Phase 2子目标`外发脱敏与SVG离线净化`及`--no-overwrite`/`--asset-dir`/默认`cols`/`chart`/`limits`护栏就绪：`--clean`产物8项敏感残留全`0`且体积`-4.02%`；常规护栏`am.mjs` `+1.76%`、HTML体积`+1.10%`、耗时`+1.88%`、`2016/2016`测试零失败（`G1`–`G4`整体待Phase 3收口）。

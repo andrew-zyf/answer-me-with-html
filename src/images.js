@@ -119,13 +119,16 @@ function assertNoImageText(html) {
 // Embed every local <img> in html. The file wins; `known` (draft path → data URI, from readEmbeddedImages) is the fallback.
 // Relative paths are read from baseDir.
 // checkText: false for raw html / svg and for diagram text, where ![a](b) is literal text and not an image the author meant.
-export function inlineImages(html, { baseDir = process.cwd(), known = new Map(), checkText = true } = {}) {
+export function inlineImages(html, { baseDir = process.cwd(), assetDir, known = new Map(), checkText = true } = {}) {
   if (checkText) assertNoImageText(html);
   return html.replace(IMG_SRC, (whole, before, src) => {
     const ref = decodeRef(src);
     if (NOT_LOCAL.test(ref)) return whole;
-    const uri = readImage(ref, baseDir) ?? known.get(ref);
-    if (!uri) throw new ImageError(`Image not found: "${ref}"${isAbsolute(ref) ? '' : ` (relative paths are read from ${baseDir})`}. Use the absolute path of an existing file`, ref);
+    const uri = readImage(ref, baseDir) ?? (!isAbsolute(ref) && assetDir ? readImage(ref, assetDir) : null) ?? known.get(ref);
+    if (!uri) {
+      const searched = assetDir ? `${baseDir} or ${assetDir}` : baseDir;
+      throw new ImageError(`Image not found: "${ref}"${isAbsolute(ref) ? '' : ` (relative paths are read from ${searched})`}. Use the absolute path of an existing file`, ref);
+    }
     return `<img${before}data-am-src="${src}" src="${uri}"`;
   });
 }

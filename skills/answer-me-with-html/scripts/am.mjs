@@ -30,7 +30,7 @@ var init_temml = __esm({
 
 // src/cli.js
 import { parseArgs } from "node:util";
-import { readFileSync as readFileSync11, writeFileSync as writeFileSync8, mkdirSync as mkdirSync6, existsSync as existsSync8, rmSync as rmSync7, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
+import { readFileSync as readFileSync12, writeFileSync as writeFileSync9, mkdirSync as mkdirSync6, existsSync as existsSync10, rmSync as rmSync8, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
 
 // src/assets.js
 var VERSION = "0.6.6";
@@ -749,7 +749,7 @@ table.am-mark { background: none; }
 .am-remark-kind::before { content: attr(data-n); margin-inline-end: 5px; color: var(--ink-3); font-family: var(--font-mono); font-size: var(--am-fs-label); }
 @media print { .am-remark-pop { display: none !important; } }
 `;
-var AZ_CSS = '/* Fork enhancements overlay (P1 / P3 / P4): status wrap polish and dark-mode SVG protection. */\n\n/* Keep short status labels unbroken in narrow columns while still wrapping long URLs. */\n.am-status-text {\n  word-break: keep-all;\n  overflow-wrap: break-word;\n}\n\n/* Responsive raw inline SVGs placed directly inside a panel body. */\n.am-panel-body > svg {\n  display: block;\n  max-width: 100%;\n  height: auto;\n}\n\n/* Protect light-themed external SVG diagrams (e.g., diagram-design exports) on dark surfaces. */\nhtml[data-mode="dark"] .am-md img[src^="data:image/svg+xml"],\nhtml[data-mode="dark"] .am-intro img[src^="data:image/svg+xml"],\nhtml[data-mode="dark"] .am-panel-body img[src^="data:image/svg+xml"] {\n  background: #ffffff;\n  padding: 8px;\n  border-radius: var(--radius);\n  box-sizing: border-box;\n}\n@media (prefers-color-scheme: dark) {\n  html[data-mode="auto"] .am-md img[src^="data:image/svg+xml"],\n  html[data-mode="auto"] .am-intro img[src^="data:image/svg+xml"],\n  html[data-mode="auto"] .am-panel-body img[src^="data:image/svg+xml"] {\n    background: #ffffff;\n    padding: 8px;\n    border-radius: var(--radius);\n    box-sizing: border-box;\n  }\n}\n';
+var AZ_CSS = '/* Fork enhancements overlay (P1 / P3 / P4): status wrap polish and dark-mode SVG protection. */\n\n/* Keep short status labels unbroken in narrow columns while still wrapping long URLs. */\n.am-status-text {\n  word-break: keep-all;\n  overflow-wrap: break-word;\n}\n\n/* Responsive raw inline SVGs placed directly inside a panel body. */\n.am-panel-body > svg {\n  display: block;\n  max-width: 100%;\n  height: auto;\n}\n\n/* Protect light-themed external SVG diagrams (e.g., diagram-design exports) on dark surfaces. */\nhtml[data-mode="dark"] .am-md img[src^="data:image/svg+xml"],\nhtml[data-mode="dark"] .am-intro img[src^="data:image/svg+xml"],\nhtml[data-mode="dark"] .am-panel-body img[src^="data:image/svg+xml"] {\n  background: #ffffff;\n  padding: 8px;\n  border-radius: var(--radius);\n  box-sizing: border-box;\n}\n@media (prefers-color-scheme: dark) {\n  html[data-mode="auto"] .am-md img[src^="data:image/svg+xml"],\n  html[data-mode="auto"] .am-intro img[src^="data:image/svg+xml"],\n  html[data-mode="auto"] .am-panel-body img[src^="data:image/svg+xml"] {\n    background: #ffffff;\n    padding: 8px;\n    border-radius: var(--radius);\n    box-sizing: border-box;\n  }\n}\n\n/* Narrow-screen layout guards for mobile and iPad split-view (430px and below). */\n@media (max-width: 480px) {\n  .am-panel-head {\n    flex-wrap: wrap;\n  }\n  .am-panel-head h2 {\n    min-width: 0;\n    overflow-wrap: break-word;\n  }\n  .am-panel-meta {\n    max-width: 100%;\n    text-align: start;\n    padding: 0 12px 6px;\n    overflow-wrap: break-word;\n  }\n  .am-kv {\n    grid-template-columns: repeat(min(var(--kv-cols, 2), 2), minmax(0, 1fr));\n  }\n  .am-md th,\n  .am-md td {\n    min-width: 5.5em;\n  }\n  .am-table-wrap {\n    max-width: 100%;\n    -webkit-overflow-scrolling: touch;\n  }\n  .am-diagram,\n  .am-code {\n    max-width: 100%;\n    overflow-x: auto;\n  }\n}\n';
 var AZ_DETAILS_CSS = '/* Loaded only when a page has user details drawers (skip chart data, outline rail, and reply raw source). */\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) {\n  margin: 10px 0;\n  border: 1px solid var(--line);\n  border-radius: var(--radius);\n  background: var(--paper);\n  overflow: hidden;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 12px;\n  font-size: var(--am-fs-text);\n  font-weight: 500;\n  color: var(--ink);\n  background: var(--fill);\n  cursor: pointer;\n  list-style: none;\n  user-select: none;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary::-webkit-details-marker {\n  display: none;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary::before {\n  content: "\\25B8";\n  flex: none;\n  font-size: 0.9em;\n  color: var(--ink-2);\n  transition: transform 0.14s ease;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)[open] > summary::before {\n  transform: rotate(90deg);\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary:hover {\n  color: var(--accent);\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: -2px;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)[open] > summary {\n  border-bottom: 1px solid var(--line-2);\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > :not(summary) {\n  margin-inline: 12px;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > :nth-child(2) {\n  margin-top: 10px;\n}\n.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > :last-child {\n  margin-bottom: 10px;\n}\n\n@media print {\n  .am-btn--details-toggle {\n    display: none !important;\n  }\n}\n';
 var AZ_DETAILS_JS = "// Loaded only when a page has user <details> drawers: adds a toolbar Expand/Collapse All button\n// and opens closed drawers automatically while printing or exporting to PDF.\n(() => {\n  const drawers = [...document.querySelectorAll('.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)')];\n  if (!drawers.length) return;\n\n  const toolbar = document.querySelector('.am-toolbar');\n  if (toolbar) {\n    const expandLabel = toolbar.getAttribute('data-am-details-expand') || 'Expand all';\n    const collapseLabel = toolbar.getAttribute('data-am-details-collapse') || 'Collapse all';\n    const btn = document.createElement('button');\n    btn.type = 'button';\n    btn.className = 'am-btn am-btn--details-toggle';\n    btn.setAttribute('data-am', 'details-toggle');\n\n    const sync = () => {\n      const allOpen = drawers.every((d) => d.open);\n      btn.textContent = allOpen ? collapseLabel : expandLabel;\n      btn.setAttribute('aria-pressed', String(allOpen));\n    };\n\n    btn.addEventListener('click', () => {\n      const shouldOpen = !drawers.every((d) => d.open);\n      for (const d of drawers) d.open = shouldOpen;\n      sync();\n    });\n    for (const d of drawers) d.addEventListener('toggle', sync);\n    sync();\n\n    const anchor = toolbar.querySelector('.am-btn--reply');\n    if (anchor) toolbar.insertBefore(btn, anchor);\n    else toolbar.append(btn);\n  }\n\n  let printSnapshot = null;\n  window.addEventListener('beforeprint', () => {\n    printSnapshot = drawers.map((d) => d.open);\n    for (const d of drawers) d.open = true;\n  });\n  window.addEventListener('afterprint', () => {\n    if (!printSnapshot) return;\n    drawers.forEach((d, idx) => {\n      if (printSnapshot[idx] === false) d.open = false;\n    });\n    printSnapshot = null;\n  });\n})();\n";
 var WIDTH_CSS = 'main[data-am-resizable] { position: relative; }\n.am-ex .am-width-handle, .am-ex .am-width-trigger, .am-ex .am-width-panel { display: none; }\n.am-doc[data-am-resizable] { max-width: var(--am-reader-width, 916px); }\n.am-sheet[data-am-resizable] { max-width: var(--am-reader-width, 1680px); }\n.am-sheet[data-am-resizable] .am-panel-head h2 { min-width: 0; overflow-wrap: anywhere; }\nmain[data-am-resizable][data-am-width-full] { max-width: none; }\n.am-width-trigger { white-space:nowrap; }\n.am-width-trigger::after { content:""; display:inline-block; width:.45em; height:.45em; margin-inline-start:.65em; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-.15em) rotate(45deg); }\n.am-width-panel { position:fixed; inset:52px 12px auto auto; inset-inline: auto 12px; margin:0; width:min(280px, calc(100vw - 24px)); padding:14px; border:1px solid var(--line-2); border-radius:var(--radius); background:var(--paper); color:var(--ink); box-shadow:var(--shadow); font:var(--am-fs-small)/1.4 var(--font-sans); }\n.am-width-panel:popover-open { display:grid; gap:10px; }\n.am-width-panel label, .am-width-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }\n.am-width-panel input[type="number"] { width:90px; padding:4px; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line-2); border-radius:var(--radius); }\n.am-width-panel input[type="range"] { width:100%; margin:0; accent-color:var(--accent); }\n.am-width-handle { position:absolute; width:12px; transform:translateX(-50%); cursor:col-resize; z-index:4; touch-action:pan-y; }\n.am-width-handle:hover::after { content:""; position:absolute; inset:0 5px; background:var(--accent); }\n.am-width-handle:focus-visible { outline:none; }\n.am-width-handle:focus-visible::after { content:""; position:absolute; inset:0 5px; background:var(--accent); }\n.am-width-handle[hidden] { display:none; }\n@media (pointer: coarse) { .am-width-handle { display:none; } }\nbody.am-width-drag { user-select:none; cursor:col-resize; }\n@media print { .am-doc[data-am-resizable] { max-width:916px !important; } .am-sheet[data-am-resizable] { max-width:1680px !important; } .am-width-handle,.am-width-panel,.am-width-trigger { display:none !important; } }\n';
@@ -1805,7 +1805,7 @@ var VIDEO_EXPORT_JS = "// The export engine for the path that has no ffmpeg: the
 var VIDEO_MUX_JS = "// Minimal WebM (Matroska) writer for the export path that has no ffmpeg: the browser encodes the frames (WebCodecs,\n// see src/runtime/video.js) and this module writes the container. One VP8/VP9 video track and an optional Opus audio\n// track. The blocks are buffered, sorted by time and cut into clusters of about a second, so the sound and the\n// picture of a moment sit next to each other in the file. The Segment and the Clusters carry the unknown size, which\n// is how a stream is written: nothing needs to be measured first and nothing is patched afterwards.\n// Plain bytes only (no Buffer, no imports), so the same source runs in Node and inside a page (scripts/inline-assets.mjs\n// turns it into a script for the player page).\nconst APP = 'answer-me-with-html';   // MuxingApp / WritingApp\nconst CLUSTER_MS = 1000;              // how much time one cluster holds\nconst SEEK_PRE_ROLL_NS = 80_000_000;  // what the Opus specification asks for\n\nconst ID = {\n  EBML: [0x1a, 0x45, 0xdf, 0xa3],\n  EBMLVersion: [0x42, 0x86], EBMLReadVersion: [0x42, 0xf7], EBMLMaxIDLength: [0x42, 0xf2], EBMLMaxSizeLength: [0x42, 0xf3],\n  DocType: [0x42, 0x82], DocTypeVersion: [0x42, 0x87], DocTypeReadVersion: [0x42, 0x85],\n  Segment: [0x18, 0x53, 0x80, 0x67], Info: [0x15, 0x49, 0xa9, 0x66], TimecodeScale: [0x2a, 0xd7, 0xb1],\n  MuxingApp: [0x4d, 0x80], WritingApp: [0x57, 0x41], Duration: [0x44, 0x89],\n  Tracks: [0x16, 0x54, 0xae, 0x6b], TrackEntry: [0xae], TrackNumber: [0xd7], TrackUID: [0x73, 0xc5], FlagLacing: [0x9c],\n  CodecID: [0x86], TrackType: [0x83], Video: [0xe0], PixelWidth: [0xb0], PixelHeight: [0xba],\n  Audio: [0xe1], SamplingFrequency: [0xb5], Channels: [0x9f], CodecPrivate: [0x63, 0xa2],\n  CodecDelay: [0x56, 0xaa], SeekPreRoll: [0x56, 0xbb],\n  Cluster: [0x1f, 0x43, 0xb6, 0x75], Timecode: [0xe7], SimpleBlock: [0xa3],\n};\nconst UNKNOWN_SIZE = new Uint8Array([0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);\n\nconst concat = (parts) => {\n  let total = 0;\n  for (const p of parts) total += p.length;\n  const out = new Uint8Array(total);\n  let at = 0;\n  for (const p of parts) { out.set(p, at); at += p.length; }\n  return out;\n};\nconst bytes = (id) => new Uint8Array(id);\nconst text = (s) => new TextEncoder().encode(s);\n\n// Element size as a variable-size integer, in the shortest length that fits; the all-ones value is reserved.\nfunction size(n) {\n  for (let len = 1; len <= 8; len++) {\n    if (len === 8 || n < 2 ** (7 * len) - 1) {\n      const out = new Uint8Array(len);\n      let v = n;\n      for (let i = len - 1; i >= 0; i--) {\n        out[i] = v & 0xff;\n        v = Math.floor(v / 256);\n      }\n      out[0] |= 0x80 >> (len - 1);\n      return out;\n    }\n  }\n}\n\n// Unsigned integer, big endian, as short as it can be (a Matroska integer drops leading zero bytes).\nfunction uint(n) {\n  const out = [];\n  let v = Math.round(n);\n  do {\n    out.unshift(v & 0xff);\n    v = Math.floor(v / 256);\n  } while (v > 0);\n  return new Uint8Array(out);\n}\n\nfunction f64(x) {\n  const out = new Uint8Array(8);\n  new DataView(out.buffer).setFloat64(0, x);\n  return out;\n}\n\nconst elem = (id, payload) => concat([bytes(id), size(payload.length), payload]);\n\n// WebM writer. video: { width, height, codec } with codec 'V_VP9' or 'V_VP8'; audio: null or\n// { channels, codecPrivate, preSkipSamples }. Duration is written up front, so a player knows the length at once.\nclass WebmWriter {\n  constructor({ width, height, durationMs, videoCodec = 'V_VP9', audio = null }) {\n    this.width = width;\n    this.height = height;\n    this.durationMs = durationMs;\n    this.videoCodec = videoCodec;\n    this.audio = audio;\n    this.blocks = [];\n  }\n\n  // track 1 is the picture, track 2 the sound. key marks a key frame; tsUs is the time in microseconds.\n  block({ track, key, tsUs, data }) {\n    this.blocks.push({ track, key: Boolean(key), ms: Math.round(tsUs / 1000), data });\n  }\n\n  count(track) {\n    return this.blocks.reduce((n, b) => n + (b.track === track ? 1 : 0), 0);\n  }\n\n  build() {\n    const parts = [\n      elem(ID.EBML, concat([\n        elem(ID.EBMLVersion, uint(1)),\n        elem(ID.EBMLReadVersion, uint(1)),\n        elem(ID.EBMLMaxIDLength, uint(4)),\n        elem(ID.EBMLMaxSizeLength, uint(8)),\n        elem(ID.DocType, text('webm')),\n        elem(ID.DocTypeVersion, uint(4)),\n        elem(ID.DocTypeReadVersion, uint(2)),\n      ])),\n      concat([bytes(ID.Segment), UNKNOWN_SIZE]),\n      elem(ID.Info, concat([\n        elem(ID.TimecodeScale, uint(1_000_000)),\n        elem(ID.MuxingApp, text(APP)),\n        elem(ID.WritingApp, text(APP)),\n        elem(ID.Duration, f64(this.durationMs)),\n      ])),\n      elem(ID.Tracks, concat([this.#videoTrack(), ...(this.audio ? [this.#audioTrack()] : [])])),\n    ];\n    for (const cluster of this.#clusters()) parts.push(cluster);\n    return concat(parts);\n  }\n\n  #track(num, type, codecId, extra) {\n    return elem(ID.TrackEntry, concat([\n      elem(ID.TrackNumber, uint(num)),\n      elem(ID.TrackUID, uint(num)),\n      elem(ID.FlagLacing, uint(0)),\n      elem(ID.CodecID, text(codecId)),\n      elem(ID.TrackType, uint(type)),\n      ...extra,\n    ]));\n  }\n\n  #videoTrack() {\n    return this.#track(1, 1, this.videoCodec, [\n      elem(ID.Video, concat([elem(ID.PixelWidth, uint(this.width)), elem(ID.PixelHeight, uint(this.height))])),\n    ]);\n  }\n\n  #audioTrack() {\n    const { channels, codecPrivate, preSkipSamples } = this.audio;\n    const extra = [elem(ID.Audio, concat([elem(ID.SamplingFrequency, f64(48000)), elem(ID.Channels, uint(channels))]))];\n    if (codecPrivate) extra.unshift(elem(ID.CodecPrivate, codecPrivate));\n    // The encoder adds pre-skip samples of silence; CodecDelay tells the player to drop them again.\n    extra.push(elem(ID.CodecDelay, uint((preSkipSamples / 48000) * 1e9)), elem(ID.SeekPreRoll, uint(SEEK_PRE_ROLL_NS)));\n    return this.#track(2, 2, 'A_OPUS', extra);\n  }\n\n  #clusters() {\n    const blocks = [...this.blocks].sort((a, b) => a.ms - b.ms || a.track - b.track);\n    const out = [];\n    for (let i = 0; i < blocks.length; ) {\n      const start = blocks[i].ms;\n      const body = [elem(ID.Timecode, uint(start))];\n      while (i < blocks.length && blocks[i].ms - start <= CLUSTER_MS) {\n        body.push(this.#block(blocks[i], start));\n        i++;\n      }\n      out.push(concat([bytes(ID.Cluster), UNKNOWN_SIZE, ...body]));\n    }\n    return out;\n  }\n\n  #block(b, clusterStart) {\n    const head = new Uint8Array(4);\n    head[0] = 0x80 | b.track;                 // the track number as a variable-size integer\n    new DataView(head.buffer).setInt16(1, b.ms - clusterStart);\n    head[3] = b.key ? 0x80 : 0x00;\n    return elem(ID.SimpleBlock, concat([head, b.data]));\n  }\n}\n\nwindow.__amvWebm = { WebmWriter };\n";
 
 // src/cli.js
-import { join as join14, resolve as resolve8, relative as relative4, isAbsolute as isAbsolute6, dirname as dirname5, basename as basename6, extname as extname3, sep as sep6 } from "node:path";
+import { join as join15, resolve as resolve8, relative as relative4, isAbsolute as isAbsolute6, dirname as dirname7, basename as basename7, extname as extname4, sep as sep6 } from "node:path";
 import { spawn as spawn5 } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
 
@@ -6391,6 +6391,24 @@ function liHtml(n, ui, link, siblings, i) {
   return `<li${n.hi ? ' class="am-tree-hi"' : ""}${vattrs(n)}${lineAttrs(siblings, i, false)}><span class="am-tree-label"${step.attrs}>${step.badge}${deltaBadge(n.state, ui)}${labelHtml(n.label)}</span>${sub}${kids}</li>`;
 }
 
+// src/az/chart-guard.js
+var GROUPED_NUMBER = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+function normalizeGroupedNumber(cell) {
+  const s = String(cell ?? "").trim();
+  return GROUPED_NUMBER.test(s) ? s.replaceAll(",", "") : s;
+}
+function checkPiePercentTotal(rows, unit) {
+  if (unit !== "%") return null;
+  const total = rows.reduce((sum2, r) => sum2 + r.values[0], 0);
+  if (Math.abs(total - 100) <= 0.5) return null;
+  return `chart pie with unit=% sums to ${Number(total.toFixed(2))}%, not 100%; adjust slices or use chart bar horizontal`;
+}
+function checkLimitsMixedUnits(rows) {
+  const units = new Set(rows.map((r) => String(r.unit ?? "").trim()).filter(Boolean));
+  if (units.size <= 1) return null;
+  return `limits block mixes multiple units (${[...units].join(", ")}); split by unit or use chart bar`;
+}
+
 // src/components/limits.js
 var NICE_MAX = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 var NICE_STEP = [1, 2, 2.5, 5, 10];
@@ -6417,9 +6435,13 @@ label | limit | unit         \u2190 limit only: the bar fills to the limit
 \`\`\`
 - A row turns red when the value is over the limit. The limit may be written as "max 20".`,
   example: "```limits\nProcedural sentence | 13 / 20 | words\nDescriptive sentence | max 25 | words\nNoun cluster | 4 / 3 | words | over\n```",
-  render(text2, { dir = "ltr", ui } = {}) {
+  render(text2, { dir = "ltr", ui, warn } = {}) {
     const rows = contentLines(text2).map(({ text: t, line }) => parseRow(t, line));
     if (!rows.length) throw new ComponentError("limits needs at least one line", 1);
+    if (typeof warn === "function") {
+      const mixWarn = checkLimitsMixedUnits(rows);
+      if (mixWarn) warn({ line: 0, message: mixWarn });
+    }
     const words3 = { ...EN_WORDS, ...ui?.limits };
     const headroom = rows.some(isOver) ? 1.4 : 1;
     return `<div class="am-limits">${rows.map((row) => rowHtml(row, dir === "rtl" ? "right" : "left", words3, headroom)).join("")}</div>`;
@@ -10390,9 +10412,10 @@ function horizontalBars(m) {
   const rowH = Math.max(count2 * bh + (count2 - 1) * GAP + 12, Math.max(...lines.map((ls) => ls.length)) * LH5 + 6);
   const rel = (v) => (v - range.min) / (range.max - range.min) * PLOT_W;
   const widths = rows.map((r) => r.values.map((v) => labels2 ? measure(m.tick(v), FS4.val) : 0));
-  const after = labels2 ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => v >= 0 ? rel(v) + 4 + widths[i][k] - PLOT_W : 0))) : 0;
-  const before = labels2 ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => v < 0 ? widths[i][k] + 4 - rel(v) : 0))) : 0;
-  const tickHalf = Math.max(...range.ticks.map((t) => measure(m.tick(t), FS4.tick))) / 2;
+  const after = labels2 ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => v >= 0 ? rel(v) + 12 + widths[i][k] - PLOT_W : 0))) : 0;
+  const before = labels2 ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => v < 0 ? widths[i][k] + 12 - rel(v) : 0))) : 0;
+  const maxTickW = Math.max(...range.ticks.map((t) => measure(m.tick(t), FS4.tick)));
+  const tickHalf = maxTickW / 2 + 4;
   const catX = PAD3 + catW;
   const axisX = Math.max(catX + 8 + before, PAD3 + tickHalf);
   const legend = legendLayout(m.names, Math.max(catW + PLOT_W, 240));
@@ -10404,11 +10427,16 @@ function horizontalBars(m) {
   const x = (v) => axisX + rel(v);
   const x0 = x(0);
   const body = [legendSvg(legend, PAD3, PAD3, m, W3)];
-  for (const t of range.ticks) {
+  const tickStride = range.ticks.length > 2 && maxTickW * range.ticks.length > PLOT_W * 0.85 ? Math.ceil(maxTickW * range.ticks.length / (PLOT_W * 0.85)) : 1;
+  range.ticks.forEach((t, idx) => {
     const line = t === 0 ? "am-ch-zero" : "am-ch-grid";
     body.push(`<line class="${line}" x1="${f(X3(x(t)))}" y1="${f(plotTop)}" x2="${f(X3(x(t)))}" y2="${f(plotBottom)}"/>`);
-    body.push(text("am-ch-tick", X3(x(t)), plotBottom + 14, m.tick(t), dir, ' text-anchor="middle"'));
-  }
+    const isLast = idx === range.ticks.length - 1;
+    const tooCloseToLast = !isLast && tickStride > 1 && Math.abs(x(range.ticks[range.ticks.length - 1]) - x(t)) < maxTickW + 8;
+    if (idx % tickStride === 0 && !tooCloseToLast || isLast) {
+      body.push(text("am-ch-tick", X3(x(t)), plotBottom + 14, m.tick(t), dir, ' text-anchor="middle"'));
+    }
+  });
   for (const [i, row] of rows.entries()) {
     const top2 = plotTop + i * rowH;
     const gy = top2 + (rowH - (count2 * bh + (count2 - 1) * GAP)) / 2;
@@ -10628,9 +10656,13 @@ Memcached  | 9   | 31
 - * before a label highlights the row. bar: with one series its bar uses the accent color, with several it keeps its series colors, and the other rows turn gray. line: the row's points are larger and carry their value, with a thin dashed guide line (several series: the values in a column beside it); the lines keep their colors. pie: the slice keeps its color and the other slices turn gray.
 - With more than one series the chart has a legend. Up to 12 bars carry their value; a collapsed table under the chart holds all the numbers.`,
   example: "```chart bar unit=ms\n       | p50 | p95\n* Redis     | 12  | 40\nMemcached   | 9   | 31\nPostgres    | 28  | 95\n```",
-  render(text2, { args = "", dir = "ltr", ui, video } = {}) {
+  render(text2, { args = "", dir = "ltr", ui, video, warn } = {}) {
     const options = parseOptions(args);
-    const data = parseChart(text2, options.type);
+    const data = parseChart(text2, options.type, { allowCommas: true });
+    if (options.type === "pie" && typeof warn === "function") {
+      const pieWarn = checkPiePercentTotal(data.rows, options.unit);
+      if (pieWarn) warn({ line: 0, message: pieWarn });
+    }
     const words3 = { ...EN_WORDS2, ...ui?.chart };
     const label = diagramLabel({ ...ui, chart: words3.name }, "chart", data.rows.map((r) => r.label));
     const svg = draw(options, data, { dir, label });
@@ -10650,11 +10682,12 @@ function parseOptions(args) {
   if (extra) throw new ComponentError(`chart has no ${extra}= option; the only option is unit= (the panel title is the chart title)`, 0);
   return { type, horizontal: modifiers.includes("horizontal"), unit: typeof attrs.unit === "string" ? attrs.unit : "" };
 }
-function parseChart(text2, type = "bar") {
+function parseChart(text2, type = "bar", { allowCommas = false } = {}) {
   const lines = contentLines(text2);
   if (!lines.length) throw new ComponentError("chart needs a table: a label and a number on each line", 1);
+  const normalize2 = allowCommas ? normalizeGroupedNumber : (c) => c;
   const head = fields(lines[0].text).slice(1);
-  const named = head.length > 0 && head.every((cell) => !NUMBER.test(cell));
+  const named = head.length > 0 && head.every((cell) => !NUMBER.test(normalize2(cell)));
   const series = named ? head : null;
   if (named && head.includes("")) throw new ComponentError(`chart: a series name is empty: "${lines[0].text}"`, lines[0].line);
   const body = named ? lines.slice(1) : lines;
@@ -10675,15 +10708,16 @@ function parseChart(text2, type = "bar") {
       const limit = type === "pie" ? `${MAX_ROWS.pie} slices, one for each series color; this is slice ${i + 1}` : `${MAX_ROWS[type]} rows; this is row ${i + 1}`;
       throw new ComponentError(`chart ${type === "pie" ? "pie " : ""}takes up to ${limit}`, line);
     }
-    return parseRow2(t, line, width, series, type);
+    return parseRow2(t, line, width, series, type, allowCommas);
   });
   if (type === "pie" && !rows.some((r) => r.values[0] > 0)) {
     throw new ComponentError(`chart pie needs at least one value above 0, like "Redis | 12": "${body[0].text}"`, body[0].line);
   }
   return { series, rows };
 }
-function parseRow2(t, line, width, series, type) {
-  const [first, ...cells] = fields(t);
+function parseRow2(t, line, width, series, type, allowCommas = false) {
+  const [first, ...rawCells] = fields(t);
+  const cells = allowCommas ? rawCells.map(normalizeGroupedNumber) : rawCells;
   const hi = first.startsWith("*");
   const label = hi ? first.slice(1).trim() : first;
   if (!label) throw new ComponentError(`chart row needs a label before the first |: "${t}"`, line);
@@ -11150,7 +11184,7 @@ function panelHtml(panel, { cols = 3, grid = true, hints = {}, attrs: extra = ""
 ${head}<div class="am-panel-body">${panel.html}</div>
 </section>`;
 }
-var RESERVED = /* @__PURE__ */ new Set(["template", "theme", "style", "mode", "cols", "title", "subtitle", "lang", "outline", "file", "external_links"]);
+var RESERVED = /* @__PURE__ */ new Set(["template", "theme", "style", "mode", "cols", "title", "subtitle", "lang", "outline", "file", "external_links", "share"]);
 function headHtml(meta, introHtml, language = {}) {
   const extras = Object.entries(meta).filter(([k, v]) => !RESERVED.has(k) && v !== "");
   const names2 = language.metaKeys ?? {};
@@ -12129,13 +12163,16 @@ function assertNoImageText(html) {
   const left = html.replace(/<(code|pre)\b[\s\S]*?<\/\1>/g, "").replace(/<[^>]*>/g, "").match(TEXT_IMAGE);
   if (left) throw new ImageError(`"${left[0]}" was not read as an image. Check the path: write a space as %20, or put the path in < and >`, left[0]);
 }
-function inlineImages(html, { baseDir = process.cwd(), known = /* @__PURE__ */ new Map(), checkText = true } = {}) {
+function inlineImages(html, { baseDir = process.cwd(), assetDir, known = /* @__PURE__ */ new Map(), checkText = true } = {}) {
   if (checkText) assertNoImageText(html);
   return html.replace(IMG_SRC, (whole, before, src) => {
     const ref = decodeRef(src);
     if (NOT_LOCAL.test(ref)) return whole;
-    const uri = readImage(ref, baseDir) ?? known.get(ref);
-    if (!uri) throw new ImageError(`Image not found: "${ref}"${isAbsolute2(ref) ? "" : ` (relative paths are read from ${baseDir})`}. Use the absolute path of an existing file`, ref);
+    const uri = readImage(ref, baseDir) ?? (!isAbsolute2(ref) && assetDir ? readImage(ref, assetDir) : null) ?? known.get(ref);
+    if (!uri) {
+      const searched = assetDir ? `${baseDir} or ${assetDir}` : baseDir;
+      throw new ImageError(`Image not found: "${ref}"${isAbsolute2(ref) ? "" : ` (relative paths are read from ${searched})`}. Use the absolute path of an existing file`, ref);
+    }
     return `<img${before}data-am-src="${src}" src="${uri}"`;
   });
 }
@@ -12678,7 +12715,7 @@ var LintError = class extends Error {
     this.warnings = warnings;
   }
 };
-function renderDoc(source, overrides = {}, defaults2 = {}, { themes: themes2 = BUILTIN, previousLanguage, baseDir, codeDir, knownImages, knownCode, update: update2, closeAfter = false, commentsOpen = false, colophon: colophon2 = true, scale = 1, resize = false, externalLinksNewTab } = {}) {
+function renderDoc(source, overrides = {}, defaults2 = {}, { themes: themes2 = BUILTIN, previousLanguage, baseDir, assetDir, codeDir, knownImages, knownCode, update: update2, closeAfter = false, commentsOpen = false, colophon: colophon2 = true, scale = 1, resize = false, externalLinksNewTab, clean: clean3 = false } = {}) {
   const choices = { theme: themes2.choices("page") };
   const { doc: parsed, errors, notes } = parseDocLoose(source, { defaults: defaults2, choices });
   const meta = applyOverrides(parsed.meta, overrides, { ...CHOICES, ...choices });
@@ -12695,7 +12732,7 @@ function renderDoc(source, overrides = {}, defaults2 = {}, { themes: themes2 = B
   const refWarnings = codeDir ? checkRefs([...doc2.intro, ...doc2.panels.flatMap((p) => p.blocks)], { baseDir: codeDir }) : [];
   const stats = { panels: doc2.panels.length, components: {}, code: [], codeWarnings: [], refWarnings, componentWarnings: [], htmlWarnings: [...notes], mathWarnings: [] };
   const ui = language.ui;
-  const ctx = { seq: 0, stats, errors, ui, dir: language.dir, scale, images: { baseDir, known: knownImages }, code: { baseDir: codeDir, known: knownCode } };
+  const ctx = { seq: 0, stats, errors, ui, dir: language.dir, scale, images: { baseDir, assetDir, known: knownImages }, code: { baseDir: codeDir, known: knownCode } };
   const loose = doc2.intro.filter((b) => b.type === "fence" && COMPONENTS.get(b.lang)?.panelOnly);
   for (const b of loose) {
     errors.push(new RenderError(`${b.lang} belongs in a panel: put it under the ## heading of the panel the answer changes`, { line: b.line, component: b.lang, example: COMPONENTS.get(b.lang).example }));
@@ -12714,7 +12751,8 @@ function renderDoc(source, overrides = {}, defaults2 = {}, { themes: themes2 = B
   const linksSetting = String(doc2.meta.external_links ?? "").trim().toLowerCase();
   const openExternal = externalLinksNewTab ?? !["off", "false", "no", "0"].includes(linksSetting);
   const bodyWithLinks = openExternal ? addExternalLinkTargets(body) : body;
-  const html = shell({ meta: doc2.meta, language, body: bodyWithLinks, source, embedded: themes2.embedFor(doc2.meta.theme, "page"), update: update2, closeAfter, commentsOpen, colophon: colophon2, scale, resize });
+  const isClean = Boolean(clean3) || String(doc2.meta.share ?? "").trim().toLowerCase() === "external";
+  const html = shell({ meta: doc2.meta, language, body: bodyWithLinks, source, embedded: themes2.embedFor(doc2.meta.theme, "page"), update: update2, closeAfter, commentsOpen, colophon: colophon2, scale, resize, clean: isClean });
   return { html, warnings, stats, meta: doc2.meta, language };
 }
 function hasVisuals({ intro, panels }) {
@@ -12934,16 +12972,19 @@ function scaleButtons(ui) {
   const button = (action, label, text2) => `<button class="am-btn" type="button" data-am="${action}" ${range} aria-label="${esc(label)}" title="${esc(label)}" hidden>${text2}</button>`;
   return `${button("scale-down", ui.scale.down, "A\u2212")}${button("scale-up", ui.scale.up, "A+")}`;
 }
-function shell({ meta, language, body, source, embedded, update: update2, closeAfter, commentsOpen, colophon: colophon2, scale, resize }) {
+function shell({ meta, language, body, source, embedded, update: update2, closeAfter, commentsOpen, colophon: colophon2, scale, resize, clean: clean3 = false }) {
   const { ui, labelKey } = language;
   const widthLabels = ui.width;
-  const notice = updateNotice(ui, update2, labelKey);
-  const exporter = exportMenu(ui);
+  const effectiveColophon = clean3 ? false : colophon2;
+  const effectiveUpdate = clean3 ? null : update2;
+  const effectiveCloseAfter = clean3 ? false : closeAfter;
+  const notice = updateNotice(ui, effectiveUpdate, labelKey);
+  const exporter = clean3 ? { button: "", menu: "" } : exportMenu(ui);
   const pick = (name2, label, values, current) => `<label class="am-pick">${esc(label)}<select data-am="${name2}">${values.map(([value, text2]) => `<option value="${esc(value)}"${value === current ? " selected" : ""}>${esc(text2)}</option>`).join("")}</select></label>`;
   const root = { lang: language.htmlLang, dir: language.dir, theme: meta.theme, mode: meta.mode, style: meta.style, scale, resize };
   const widthMain = /<main class="am-(?:doc|sheet)(?=["\s])[^>]*>/;
   const resizable = resize && widthMain.test(body);
-  const content = colophon2 ? withColophon(body, language) : body;
+  const content = effectiveColophon ? withColophon(body, language) : body;
   const pageBody = resizable ? content.replace(widthMain, (main2) => main2.slice(0, -1) + " data-am-resizable>" + ["left", "right"].map((side) => `<div class="am-width-handle" data-side="${side}" role="separator" aria-orientation="vertical" aria-label="${esc(widthLabels[side])}" tabindex="0"></div>`).join("")) : content;
   const interactiveTable = body.includes("<table data-am-table=");
   const hasImages = hasImageTag(body);
@@ -12953,17 +12994,24 @@ function shell({ meta, language, body, source, embedded, update: update2, closeA
   const detailsUi = detailsToggleLabels(language.htmlLang);
   const detailsAttrs = hasDetails ? ` data-am-details-expand="${esc(detailsUi.expand)}" data-am-details-collapse="${esc(detailsUi.collapse)}"` : "";
   const script = `
-${RUNTIME_JS}${resizable ? WIDTH_JS : ""}${interactiveTable ? TABLE_JS : ""}${hasDelta(body) ? DELTA_JS : ""}${hasSteps(body) ? STEPS_JS : ""}${isExplorer ? EXPLORER_JS : ""}${hasImages ? IMAGE_LIGHTBOX_JS : ""}${hasDetails ? AZ_DETAILS_JS : ""}${update2 ? UPDATE_JS : ""}${closeAfter ? CLOSE_AFTER_JS : ""}`;
+${RUNTIME_JS}${resizable ? WIDTH_JS : ""}${interactiveTable ? TABLE_JS : ""}${hasDelta(body) ? DELTA_JS : ""}${hasSteps(body) ? STEPS_JS : ""}${isExplorer ? EXPLORER_JS : ""}${hasImages ? IMAGE_LIGHTBOX_JS : ""}${hasDetails ? AZ_DETAILS_JS : ""}${effectiveUpdate ? UPDATE_JS : ""}${effectiveCloseAfter ? CLOSE_AFTER_JS : ""}`;
+  const reviewControls = clean3 ? "" : `
+<button class="am-btn am-btn--reply" type="button" data-am="reply" data-ui="${esc(JSON.stringify({ ...ui.reply, done: ui.done, remarks: ui.remark.section, kinds: ui.remark.kinds, ...effectiveCloseAfter ? { closeAfter: { seconds: CLOSE_AFTER_SECONDS, ...ui.closeAfter } } : {}, ...commentsOpen ? { commentsOpen: true } : {} }))}">${esc(ui.reply.button)}</button>
+<button class="am-btn am-btn--remark" type="button" data-am="remark" data-ui="${esc(JSON.stringify(ui.remark))}">${esc(ui.remark.button)}</button>
+<button class="am-btn" type="button" data-am="copy" data-done="${esc(ui.done)}" data-failed="${esc(ui.failed)}">${esc(ui.copy)}</button>
+${exporter.button}`;
+  const rawCss = `${pageCss(embedded, { diff: body.includes('class="am-codeblock am-codeblock--diff"'), delta: hasDelta(body), rtl: language.dir === "rtl", math: hasMath(body), chart: hasChart(body), subtitle: hasSubtitle(body), steps: hasSteps(body), explorer: isExplorer, image: hasImages, azDetails: hasDetails, table: interactiveTable, update: Boolean(effectiveUpdate), closeAfter: effectiveCloseAfter, scale })}${resizable ? "\n" + WIDTH_CSS : ""}`;
+  const finalCss = clean3 ? rawCss.replace(/\/\*[\s\S]*?\*\//g, "") : rawCss;
   return `<!doctype html>
 ${rootTag(root)}
 <head>
 <meta charset="utf-8">
 ${cspMeta([script], { live: true })}
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Answer me with HTML ${VERSION}">
-<title>${esc(meta.title || "Answer me with HTML")}</title>
+${clean3 ? "" : `<meta name="generator" content="Answer me with HTML ${VERSION}">
+`}<title>${esc(meta.title || (clean3 ? "Document" : "Answer me with HTML"))}</title>
 <style>
-${pageCss(embedded, { diff: body.includes('class="am-codeblock am-codeblock--diff"'), delta: hasDelta(body), rtl: language.dir === "rtl", math: hasMath(body), chart: hasChart(body), subtitle: hasSubtitle(body), steps: hasSteps(body), explorer: isExplorer, image: hasImages, azDetails: hasDetails, table: interactiveTable, update: Boolean(update2), closeAfter, scale })}${resizable ? "\n" + WIDTH_CSS : ""}
+${finalCss}
 </style>
 </head>
 <body>
@@ -12976,14 +13024,10 @@ ${scaleButtons(ui)}${resizable ? `
 <label>${esc(widthLabels.pixels)}<input type="number" min="320" step="1"></label>
 <input type="range" min="320" step="1" aria-label="${esc(widthLabels.title)}">
 <div class="am-width-actions"><button class="am-btn" type="button" data-width="full">${esc(widthLabels.full)}</button><button class="am-btn" type="button" data-width="reset">${esc(widthLabels.reset)}</button></div>
-</div>` : ""}
-<button class="am-btn am-btn--reply" type="button" data-am="reply" data-ui="${esc(JSON.stringify({ ...ui.reply, done: ui.done, remarks: ui.remark.section, kinds: ui.remark.kinds, ...closeAfter ? { closeAfter: { seconds: CLOSE_AFTER_SECONDS, ...ui.closeAfter } } : {}, ...commentsOpen ? { commentsOpen: true } : {} }))}">${esc(ui.reply.button)}</button>
-<button class="am-btn am-btn--remark" type="button" data-am="remark" data-ui="${esc(JSON.stringify(ui.remark))}">${esc(ui.remark.button)}</button>
-<button class="am-btn" type="button" data-am="copy" data-done="${esc(ui.done)}" data-failed="${esc(ui.failed)}">${esc(ui.copy)}</button>
-${exporter.button}
+</div>` : ""}${reviewControls}
 </div>
 ${notice.popover}${exporter.menu}${pageBody}
-${lightboxShell(ui, body.includes('class="am-diagram'))}${sourceTag(source)}
+${lightboxShell(ui, body.includes('class="am-diagram'))}${clean3 ? "" : sourceTag(source)}
 <script>${script}</script>
 </body>
 </html>
@@ -15869,12 +15913,116 @@ async function runServe({ home, port, lan = false, publicUrl, secretFile, tailsc
   });
 }
 
+// src/az/config.js
+import { readFileSync as readFileSync11, writeFileSync as writeFileSync8, rmSync as rmSync7, existsSync as existsSync8 } from "node:fs";
+import { dirname as dirname5 } from "node:path";
+var AZ_CONFIG_KEYS = Object.freeze({
+  cols: { type: "int", min: 1, max: 12, default: 3, label: "Default sheet grid columns" }
+});
+var isAzConfigKey = (key) => Object.prototype.hasOwnProperty.call(AZ_CONFIG_KEYS, key);
+function coerceInt(key, raw) {
+  const spec = AZ_CONFIG_KEYS[key];
+  const text2 = String(raw).trim();
+  if (!/^-?\d+$/.test(text2)) {
+    throw new ConfigError(`${key} must be a whole number from ${spec.min} to ${spec.max}`);
+  }
+  const n = Number(text2);
+  if (!Number.isInteger(n) || n < spec.min || n > spec.max) {
+    throw new ConfigError(`${key} must be a whole number from ${spec.min} to ${spec.max}`);
+  }
+  return n;
+}
+function readStored2(env) {
+  const file = configPath(env);
+  if (!existsSync8(file)) return {};
+  try {
+    const data = JSON.parse(readFileSync11(file, "utf8"));
+    return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  } catch {
+    return {};
+  }
+}
+function writeStored2(stored, env) {
+  const file = configPath(env);
+  if (!Object.keys(stored).length) {
+    rmSync7(file, { force: true });
+    return;
+  }
+  ensureHome(dirname5(file));
+  writeFileSync8(file, `${JSON.stringify(stored, null, 2)}
+`);
+}
+function readAzConfig(env = process.env) {
+  const stored = readStored2(env);
+  const values = {};
+  for (const [key, spec] of Object.entries(AZ_CONFIG_KEYS)) {
+    if (key in stored) {
+      try {
+        values[key] = coerceInt(key, stored[key]);
+      } catch {
+        values[key] = spec.default;
+      }
+    } else {
+      values[key] = spec.default;
+    }
+  }
+  return { values, stored };
+}
+function setAzConfig(key, raw, env = process.env) {
+  if (!isAzConfigKey(key)) {
+    throw new ConfigError(`No fork setting named "${key}". Available: ${Object.keys(AZ_CONFIG_KEYS).join(" | ")}`);
+  }
+  const value = coerceInt(key, raw);
+  const stored = readStored2(env);
+  writeStored2({ ...stored, [key]: value }, env);
+  return value;
+}
+function resetAzConfig(key, env = process.env) {
+  if (!isAzConfigKey(key)) {
+    throw new ConfigError(`No fork setting named "${key}". Available: ${Object.keys(AZ_CONFIG_KEYS).join(" | ")}`);
+  }
+  const stored = readStored2(env);
+  const next = Object.fromEntries(Object.entries(stored).filter(([k]) => k !== key));
+  writeStored2(next, env);
+}
+function formatAzConfigLines(env = process.env) {
+  const { values, stored } = readAzConfig(env);
+  return Object.entries(AZ_CONFIG_KEYS).map(([k, spec]) => {
+    const mark = k in stored ? "*" : " ";
+    const shown2 = String(values[k]);
+    return `${mark} ${k.padEnd(19)}${shown2.length >= 10 ? `${shown2} ` : shown2.padEnd(10)}${spec.label} (${spec.min}-${spec.max})`;
+  });
+}
+
+// src/az/versioning.js
+import { existsSync as existsSync9, readdirSync as readdirSync4 } from "node:fs";
+import { basename as basename6, dirname as dirname6, extname as extname3, join as join14 } from "node:path";
+var escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function nextVersionedPath(filePath) {
+  if (!existsSync9(filePath)) return filePath;
+  const dir = dirname6(filePath);
+  const ext = extname3(filePath);
+  const stem = basename6(filePath, ext);
+  const baseStem = stem.replace(/_v[1-9]\d*$/, "");
+  const re3 = new RegExp(`^${escapeRegExp(baseStem)}(?:_v([1-9]\\d*))?${escapeRegExp(ext)}$`);
+  let maxVer = 1;
+  try {
+    for (const entry of readdirSync4(dir)) {
+      const m = re3.exec(entry);
+      if (m) maxVer = Math.max(maxVer, Number(m[1] ?? 1));
+    }
+  } catch {
+  }
+  return join14(dir, `${baseStem}_v${maxVer + 1}${ext}`);
+}
+
 // src/cli.js
 var MAX_LISTED_WARNINGS = 20;
 var USAGE = `Answer me with HTML ${VERSION} \u2014 renders a Markdown draft into a single-file HTML explainer page
 
 Usage:
-  am render <file|->  [-o <file>] [--replace <page>] [--no-open] [--theme ${["auto", ...themeNames("page")].join("|")}]
+  am render <file|->  [-o <file>] [--replace <page>] [--no-open] [--clean] [--no-overwrite] [--asset-dir <dir>]
+                      [--theme ${["auto", ...themeNames("page")].join("|")}]
                       [--template sheet|doc] [--style off|80|strict] [--mode auto|light|dark]
   am patch  <html> --panel <title> [file|-] [--from file] [--theme \u2026] [--no-open]
                                                   replace one ## panel of an existing page and overwrite that HTML in place
@@ -16074,6 +16222,9 @@ async function main(argv, io = {}) {
         out: { type: "string", short: "o" },
         replace: { type: "string" },
         "no-open": { type: "boolean" },
+        "no-overwrite": { type: "boolean" },
+        "asset-dir": { type: "string" },
+        clean: { type: "boolean" },
         open: { type: "boolean" },
         theme: { type: "string" },
         template: { type: "string" },
@@ -16153,7 +16304,7 @@ async function withSource(arg, io, fail, fn3) {
   const cwd = io.cwd ?? process.cwd();
   let src;
   try {
-    src = arg === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync11(resolve8(cwd, arg), "utf8");
+    src = arg === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync12(resolve8(cwd, arg), "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the draft: ${e.message}`);
     return 2;
@@ -16162,7 +16313,7 @@ async function withSource(arg, io, fail, fn3) {
     fail("\u2717 The draft is empty");
     return 2;
   }
-  return fn3(src, arg === "-" ? cwd : dirname5(resolve8(cwd, arg)), arg === "-" ? { stdin: true } : { file: resolve8(cwd, arg) });
+  return fn3(src, arg === "-" ? cwd : dirname7(resolve8(cwd, arg)), arg === "-" ? { stdin: true } : { file: resolve8(cwd, arg) });
 }
 async function readStream(stream) {
   const chunks = [];
@@ -16186,14 +16337,16 @@ async function cmdRender(src, opts, ctx, baseDir, from) {
   const pages = pagesDir(ctx.env, config);
   const replaced = opts.replace === void 0 ? null : pagePath(opts.replace, ctx, pages);
   if (replaced === false) {
-    fail(`\u2717 --replace takes a page that am render wrote (a .html file in ${pages} or ${join14(tempHome(), "pages")})`);
+    fail(`\u2717 --replace takes a page that am render wrote (a .html file in ${pages} or ${join15(tempHome(), "pages")})`);
     return 2;
   }
   const { theme, mode, style } = config.values;
+  const azConfig = readAzConfig(ctx.env);
+  const assetDir = opts["asset-dir"] ? resolve8(ctx.io.cwd ?? process.cwd(), opts["asset-dir"]) : void 0;
   await loadMath(src);
   let result;
   try {
-    result = renderDoc(src, { theme: opts.theme, template: opts.template, style: opts.style, mode: opts.mode }, { theme, mode, style }, { themes: ctx.themes, baseDir, codeDir: ctx.io.cwd ?? process.cwd(), update: updateFor(config, ctx), closeAfter: config.values.close_after_reply, commentsOpen: config.values.comments_open, colophon: config.values.colophon, scale: config.values.scale, resize: config.values.resize });
+    result = renderDoc(src, { theme: opts.theme, template: opts.template, style: opts.style, mode: opts.mode }, { theme, mode, style, cols: azConfig.values.cols }, { themes: ctx.themes, baseDir, assetDir, codeDir: ctx.io.cwd ?? process.cwd(), update: updateFor(config, ctx), closeAfter: config.values.close_after_reply, commentsOpen: config.values.comments_open, colophon: config.values.colophon, scale: config.values.scale, resize: config.values.resize, clean: Boolean(opts.clean) });
   } catch (e) {
     return reportDraftError(e, src, from, ctx);
   }
@@ -16201,7 +16354,7 @@ async function cmdRender(src, opts, ctx, baseDir, from) {
   if (!file) return 2;
   const written = emit(result, file, ctx, { fallback: opts.out ? void 0 : "pages", pages, modeFrom: replaced });
   if (!written) return 1;
-  if (opts.out && !extname3(file)) print("! -o names a file without an extension; use .html for an HTML page");
+  if (opts.out && !extname4(file)) print("! -o names a file without an extension; use .html for an HTML page");
   if (replaced && replaced !== resolve8(written)) removeEarlier(replaced, ctx);
   keepDraft(result, src, from, ctx);
   const held = !opts.open && hasRetryWarnings(result) && shouldOpen(opts, ctx.env, config.values);
@@ -16210,7 +16363,7 @@ async function cmdRender(src, opts, ctx, baseDir, from) {
 }
 var updateFor = (config, { env, io }) => pageUpdate(readState(amHome(env)), VERSION, io.scriptPath, env, config.values);
 var hasWarnings = (result) => hasRetryWarnings(result) || (result.stats.componentWarnings ?? []).length > 0 || (result.stats.htmlWarnings ?? []).length > 0;
-var draftsDir = (home) => join14(resolve8(home), "drafts");
+var draftsDir = (home) => join15(resolve8(home), "drafts");
 function draftTitle(src) {
   const m = src.match(/^title:\s*["']?(.+?)["']?\s*$/m) ?? src.match(/^#\s+(.+)$/m);
   return m?.[1] ?? "";
@@ -16240,9 +16393,9 @@ function saveDraft(src, { env, io }) {
 }
 function writeNew(dir, name2, text2) {
   for (let n = 1; ; n++) {
-    const file = join14(dir, n === 1 ? name2 : name2.replace(/\.md$/, `-${n}.md`));
+    const file = join15(dir, n === 1 ? name2 : name2.replace(/\.md$/, `-${n}.md`));
     try {
-      writeFileSync8(file, text2, { flag: "wx" });
+      writeFileSync9(file, text2, { flag: "wx" });
       return file;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
@@ -16256,14 +16409,14 @@ function keepDraft(result, src, from, ctx) {
     if (saved) ctx.print(`  draft: ${saved}`);
   } else if (from?.file && !warned && isKeptDraft(from.file, ctx)) {
     try {
-      rmSync7(from.file, { force: true });
+      rmSync8(from.file, { force: true });
     } catch (e) {
       ctx.fail(`! Kept the draft ${from.file} (${e.code ?? e.message})`);
     }
   }
 }
 function isKeptDraft(path, { env }) {
-  return [draftsDir(amHome(env)), draftsDir(tempHome())].includes(dirname5(path)) && basename6(path).endsWith(".md");
+  return [draftsDir(amHome(env)), draftsDir(tempHome())].includes(dirname7(path)) && basename7(path).endsWith(".md");
 }
 var isDraftError = (e) => e instanceof DraftErrors || e instanceof RenderError || e instanceof LintError || e instanceof ParseError && e.line > 0;
 function reportDraftError(e, src, from, ctx) {
@@ -16275,10 +16428,10 @@ function reportDraftError(e, src, from, ctx) {
   return code;
 }
 var hasRetryWarnings = (result) => result.warnings.length > 0 || (result.stats.codeWarnings ?? []).length > 0 || (result.stats.refWarnings ?? []).length > 0 || (result.stats.mathWarnings ?? []).length > 0;
-function pagePath(arg, { env, io }, pages = join14(amHome(env), "pages")) {
+function pagePath(arg, { env, io }, pages = join15(amHome(env), "pages")) {
   const path = resolve8(io.cwd ?? process.cwd(), arg);
   const folders = [resolve8(pages), resolve8(tempHome(), "pages")];
-  return folders.includes(dirname5(path)) && basename6(path).endsWith(".html") ? path : false;
+  return folders.includes(dirname7(path)) && basename7(path).endsWith(".html") ? path : false;
 }
 var EXPORT_HELP = `Export a rendered page as an A4 PDF and/or PNG slices for a chat app
 
@@ -16376,7 +16529,7 @@ async function cmdPatch(htmlArg, fromArg, opts, ctx) {
   const file = resolve8(cwd, htmlArg);
   let html;
   try {
-    html = readFileSync11(file, "utf8");
+    html = readFileSync12(file, "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the HTML: ${e.message}`);
     return 2;
@@ -16390,7 +16543,7 @@ async function cmdPatch(htmlArg, fromArg, opts, ctx) {
   const from = opts.from ?? fromArg;
   let replacement;
   try {
-    replacement = !from || from === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync11(resolve8(cwd, from), "utf8");
+    replacement = !from || from === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync12(resolve8(cwd, from), "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the new panel draft: ${e.message}`);
     return 2;
@@ -16501,7 +16654,7 @@ async function cmdVideo(src, opts, ctx, from) {
   if (!file) return 2;
   const written = emit(result, file, ctx, { fallback: opts.out ? void 0 : "videos" });
   if (!written) return 1;
-  if (opts.out && !extname3(file)) print("! -o names a file without an extension; use .html for an HTML page");
+  if (opts.out && !extname4(file)) print("! -o names a file without an extension; use .html for an HTML page");
   keepDraft(result, src, from, ctx);
   for (const format of ["mp4", "webm"]) {
     if (opts[format] && !await exportVideo(written, result.wav, format, ctx)) return 1;
@@ -16566,7 +16719,7 @@ function narrationCache(home) {
     if (!isDenied(e)) throw e;
     return void 0;
   }
-  return join14(home, "cache", "tts");
+  return join15(home, "cache", "tts");
 }
 function voiceSummary(provider, captionsOnly = []) {
   if (!provider) return "none (captions only)";
@@ -16597,49 +16750,49 @@ function loadConfig({ fail, env, themes: themes2 }) {
 function themeWarnings({ fail, themes: themes2 }) {
   themes2.warnings.forEach((w) => fail(`! ${w}`));
 }
-function outputPath(dir, title, opts, { env, io, fail }, folder = join14(amHome(env), dir)) {
+function outputPath(dir, title, opts, { env, io, fail }, folder = join15(amHome(env), dir)) {
   if (opts.out) {
     const file2 = resolve8(io.cwd ?? process.cwd(), opts.out);
     if (statSync7(file2, { throwIfNoEntry: false })?.isDirectory()) {
       fail("\u2717 -o names a folder; give a file path, for example -o page.html");
       return null;
     }
-    return file2;
+    return opts["no-overwrite"] ? nextVersionedPath(file2) : file2;
   }
-  const file = join14(folder, `${slug(title)}-${stamp(new Date(io.now?.() ?? Date.now()))}.html`);
+  const file = join15(folder, `${slug(title)}-${stamp(new Date(io.now?.() ?? Date.now()))}.html`);
   return opts.replace === void 0 ? unusedPagePath(file) : file;
 }
 function unusedPagePath(file) {
   for (let n = 1; ; n++) {
     const candidate = n === 1 ? file : file.replace(/\.html$/, `-${n}.html`);
-    if (!existsSync8(candidate)) return candidate;
+    if (!existsSync10(candidate)) return candidate;
   }
 }
 var inside = (dir, target) => {
   const rel = relative4(resolve8(dir), resolve8(target));
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep6}`) && !isAbsolute6(rel);
 };
-function writePage(file, html, env, pages = join14(amHome(env), "pages"), modeFrom = null) {
+function writePage(file, html, env, pages = join15(amHome(env), "pages"), modeFrom = null) {
   const home = resolve8(amHome(env));
   const path = resolve8(file);
   if (inside(home, path)) ensureHome(home);
-  mkdirSync6(dirname5(file), { recursive: true });
-  if (!inside(pages, path)) return writeFileSync8(file, html);
-  const tmp = join14(dirname5(file), `.${basename6(file)}.${process.pid}.${randomBytes2(6).toString("hex")}.tmp`);
+  mkdirSync6(dirname7(file), { recursive: true });
+  if (!inside(pages, path)) return writeFileSync9(file, html);
+  const tmp = join15(dirname7(file), `.${basename7(file)}.${process.pid}.${randomBytes2(6).toString("hex")}.tmp`);
   const mode = (modeFrom && modeOf(modeFrom)) ?? statSync7(file, { throwIfNoEntry: false })?.mode;
   let fd = null;
   let created = false;
   try {
     fd = openSync2(tmp, "wx", mode === void 0 ? 438 : 384);
     created = true;
-    writeFileSync8(fd, html);
+    writeFileSync9(fd, html);
     closeSync2(fd);
     fd = null;
     if (mode !== void 0) chmodSync2(tmp, mode & 511);
     renameOver(tmp, file);
   } finally {
     if (fd !== null) closeSync2(fd);
-    if (created) rmSync7(tmp, { force: true });
+    if (created) rmSync8(tmp, { force: true });
   }
 }
 function modeOf(path) {
@@ -16652,11 +16805,11 @@ function modeOf(path) {
 }
 function savePage(html, file, { fallback, inPlace, pages, modeFrom }, { fail, env }) {
   const home = amHome(env);
-  const pageRoot = pages ?? join14(home, "pages");
+  const pageRoot = pages ?? join15(home, "pages");
   const inHome = inside(home, file);
   const hint = (path) => {
     if (inPlace) return "Copy the page to a folder this session can write to and patch the copy";
-    return inHome ? `If this session can write only inside the workspace, run the command again with -o "<workspace>/.tmp/answers/${basename6(path)}"` : "Give -o a file in a folder this session can write to";
+    return inHome ? `If this session can write only inside the workspace, run the command again with -o "<workspace>/.tmp/answers/${basename7(path)}"` : "Give -o a file in a folder this session can write to";
   };
   const refuse = (path, e) => fail(`\u2717 Cannot write the page: permission denied (${e.code}) ${path}. ${hint(path)}`);
   try {
@@ -16665,10 +16818,10 @@ function savePage(html, file, { fallback, inPlace, pages, modeFrom }, { fail, en
   } catch (e) {
     if (!isDenied(e)) throw e;
     if (!(fallback && inHome)) return refuse(file, e), null;
-    const spare = join14(tempHome(), fallback, basename6(file));
+    const spare = join15(tempHome(), fallback, basename7(file));
     try {
       checkedTempHome({ create: true });
-      writePage(spare, html, env, join14(tempHome(), "pages"), modeFrom);
+      writePage(spare, html, env, join15(tempHome(), "pages"), modeFrom);
       return { file: spare, notice: `  ! ${home} is not writable (${e.code}): saved in the temporary folder, which the system may clear` };
     } catch (t) {
       if (t instanceof UnsafeTempHome) fail(`\u2717 Cannot write the page: ${home} is not writable (${e.code}) and ${t.dir} is not a private folder of this user. Give -o a file in a folder this session can write to`);
@@ -16680,7 +16833,7 @@ function savePage(html, file, { fallback, inPlace, pages, modeFrom }, { fail, en
 }
 function removeEarlier(file, { fail }) {
   try {
-    rmSync7(file, { force: true });
+    rmSync8(file, { force: true });
   } catch (e) {
     if (!isDenied(e)) throw e;
     fail(`! Kept the earlier page ${file} (permission denied, ${e.code})`);
@@ -16866,16 +17019,21 @@ function cmdConfig(args, { print, fail, env, themes: themes2 }) {
   try {
     if (action === "set") {
       if (key === void 0 || value === void 0) throw new ConfigError("Usage: am config set <key> <value>");
-      print(`\u2713 ${key} = ${showValue(setConfig(key, value, env, themes2))}`);
+      print(`\u2713 ${key} = ${showValue(isAzConfigKey(key) ? setAzConfig(key, value, env) : setConfig(key, value, env, themes2))}`);
       return 0;
     }
     if (action === "get") {
-      if (!CONFIG_KEYS[key]) throw new ConfigError(`No setting named "${key}". Available: ${Object.keys(CONFIG_KEYS).join(" | ")}`);
+      if (isAzConfigKey(key)) {
+        print(showValue(readAzConfig(env).values[key]));
+        return 0;
+      }
+      if (!CONFIG_KEYS[key]) throw new ConfigError(`No setting named "${key}". Available: ${[...Object.keys(CONFIG_KEYS), "cols"].join(" | ")}`);
       print(showValue(readConfig(env, themes2).values[key]));
       return 0;
     }
     if (action === "reset") {
-      resetConfig(key, env);
+      if (key !== void 0 && isAzConfigKey(key)) resetAzConfig(key, env);
+      else resetConfig(key, env);
       print(key ? `\u2713 ${key} reset to default` : "\u2713 All settings reset to default");
       return 0;
     }
@@ -16895,6 +17053,7 @@ function cmdConfig(args, { print, fail, env, themes: themes2 }) {
     const shown2 = showValue(values[k]);
     print(`${mark} ${k.padEnd(19)}${shown2.length >= 10 ? `${shown2} ` : shown2.padEnd(10)}${spec.label} (${options})`);
   }
+  for (const line of formatAzConfigLines(env)) print(line);
   if (env.AM_NO_OPEN && env.AM_NO_OPEN !== "0") print("Note: the AM_NO_OPEN environment variable is set and overrides the open setting.");
   print("* marks a value you changed. Change: am config set <key> <value>; reset to default: am config reset [key]");
   return 0;
@@ -16933,13 +17092,13 @@ function cmdTheme(action, target, opts, ctx) {
     return 2;
   }
   const isFile = /\.json$/i.test(target) || /[\\/]/.test(target);
-  const path = isFile ? resolve8(io.cwd ?? process.cwd(), target) : join14(amHome(env), "themes", `${target}.json`);
-  const name2 = isFile ? basename6(path).replace(/\.json$/i, "") : target;
+  const path = isFile ? resolve8(io.cwd ?? process.cwd(), target) : join15(amHome(env), "themes", `${target}.json`);
+  const name2 = isFile ? basename7(path).replace(/\.json$/i, "") : target;
   let theme;
   let errors = [];
   if (!isFile && getTheme(name2)) {
     theme = getTheme(name2);
-  } else if (existsSync8(path)) {
+  } else if (existsSync10(path)) {
     ({ theme, errors } = readThemeFile(path, themeNames("video")));
   } else {
     fail(`\u2717 No theme named "${target}": ${path} does not exist`);

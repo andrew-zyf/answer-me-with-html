@@ -117,9 +117,10 @@ function horizontalBars(m) {
   const rel = (v) => ((v - range.min) / (range.max - range.min)) * PLOT_W; // distance from the start of the scale
   const widths = rows.map((r) => r.values.map((v) => (labels ? measure(m.tick(v), FS.val) : 0)));
   // A value label sits past the end of its bar: room for it on the right of the scale, or on the left when the bar is negative.
-  const after = labels ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => (v >= 0 ? rel(v) + 4 + widths[i][k] - PLOT_W : 0)))) : 0;
-  const before = labels ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => (v < 0 ? widths[i][k] + 4 - rel(v) : 0)))) : 0;
-  const tickHalf = Math.max(...range.ticks.map((t) => measure(m.tick(t), FS.tick))) / 2;
+  const after = labels ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => (v >= 0 ? rel(v) + 12 + widths[i][k] - PLOT_W : 0)))) : 0;
+  const before = labels ? Math.max(0, ...rows.flatMap((r, i) => r.values.map((v, k) => (v < 0 ? widths[i][k] + 12 - rel(v) : 0)))) : 0;
+  const maxTickW = Math.max(...range.ticks.map((t) => measure(m.tick(t), FS.tick)));
+  const tickHalf = maxTickW / 2 + 4;
   const catX = PAD + catW;
   const axisX = Math.max(catX + 8 + before, PAD + tickHalf);
   const legend = legendLayout(m.names, Math.max(catW + PLOT_W, 240));
@@ -132,11 +133,18 @@ function horizontalBars(m) {
   const x = (v) => axisX + rel(v);
   const x0 = x(0);
   const body = [legendSvg(legend, PAD, PAD, m, W)];
-  for (const t of range.ticks) {
+  const tickStride = range.ticks.length > 2 && maxTickW * range.ticks.length > PLOT_W * 0.85
+    ? Math.ceil((maxTickW * range.ticks.length) / (PLOT_W * 0.85))
+    : 1;
+  range.ticks.forEach((t, idx) => {
     const line = t === 0 ? 'am-ch-zero' : 'am-ch-grid';
     body.push(`<line class="${line}" x1="${f(X(x(t)))}" y1="${f(plotTop)}" x2="${f(X(x(t)))}" y2="${f(plotBottom)}"/>`);
-    body.push(text('am-ch-tick', X(x(t)), plotBottom + 14, m.tick(t), dir, ' text-anchor="middle"'));
-  }
+    const isLast = idx === range.ticks.length - 1;
+    const tooCloseToLast = !isLast && tickStride > 1 && Math.abs(x(range.ticks[range.ticks.length - 1]) - x(t)) < maxTickW + 8;
+    if ((idx % tickStride === 0 && !tooCloseToLast) || isLast) {
+      body.push(text('am-ch-tick', X(x(t)), plotBottom + 14, m.tick(t), dir, ' text-anchor="middle"'));
+    }
+  });
   for (const [i, row] of rows.entries()) {
     const top = plotTop + i * rowH;
     const gy = top + (rowH - (count * bh + (count - 1) * GAP)) / 2;
