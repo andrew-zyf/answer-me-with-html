@@ -7,6 +7,7 @@ import { filterBlocks, filterInline } from './raw-html.js';
 import { mathExtension } from './math.js';
 import { parseAttrs } from './attrs.js';
 import { esc } from './svg/text.js';
+import { preprocessMarkdown } from './az/markdown.js';
 
 // What the raw-HTML filter changed while collectHtmlNotes is running. Rendering is synchronous, so nothing leaks between calls.
 let sink = null;
@@ -100,7 +101,7 @@ const STATUS = {
   no: { cls: 'no', icon: '✗' },
   warn: { cls: 'warn', icon: '!' },
 };
-const STATUS_ALIAS = { '✓': 'ok', '✔': 'ok', '✗': 'no', '✘': 'no', '⚠': 'warn' };
+const STATUS_ALIAS = { err: 'no', '✓': 'ok', '✔': 'ok', '✗': 'no', '✘': 'no', '⚠': 'warn' };
 
 export function statusHtml(word, label = '') {
   const kind = STATUS[STATUS_ALIAS[word] ?? word];
@@ -113,7 +114,7 @@ export function statusHtml(word, label = '') {
 const IMAGE_ONLY = /<p>\s*(<img\b[^>]*>)\s*<\/p>/g;
 
 // The status word must open the cell; the label after it may hold inline HTML (code, em, strong, a) but never crosses a cell boundary.
-const CELL_STATUS = /<td([^>]*)>\s*(ok|no|warn|✓|✔|✗|✘|⚠)(?:\s+((?:(?!<\/?td\b)[\s\S])*?))?\s*<\/td>/g;
+const CELL_STATUS = /<td([^>]*)>\s*(ok|no|err|warn|✓|✔|✗|✘|⚠)(?:\s+((?:(?!<\/?td\b)[\s\S])*?))?\s*<\/td>/g;
 
 function figure(img) {
   const alt = img.match(/\salt="([^"]*)"/)?.[1];
@@ -143,7 +144,7 @@ export function md(text, { ui, interactive = true } = {}) {
   tableUi = ui?.table;
   tableInteractive = interactive;
   try {
-    return decorate(marked.parse(wrapSpacedImages(String(text ?? ''))));
+    return decorate(marked.parse(wrapSpacedImages(preprocessMarkdown(String(text ?? '')))));
   } finally {
     tableUi = outerUi;
     tableInteractive = outerInteractive;

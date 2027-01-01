@@ -1,0 +1,34 @@
+/* Fork enhancements overlay (P1 / P3 / P4): status wrap polish and dark-mode SVG protection. */
+
+/* Keep short status labels unbroken in narrow columns while still wrapping long URLs. */
+.am-status-text {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Responsive raw inline SVGs placed directly inside a panel body. */
+.am-panel-body > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Protect light-themed external SVG diagrams (e.g., diagram-design exports) on dark surfaces. */
+html[data-mode="dark"] .am-md img[src^="data:image/svg+xml"],
+html[data-mode="dark"] .am-intro img[src^="data:image/svg+xml"],
+html[data-mode="dark"] .am-panel-body img[src^="data:image/svg+xml"] {
+  background: #ffffff;
+  padding: 8px;
+  border-radius: var(--radius);
+  box-sizing: border-box;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-mode="auto"] .am-md img[src^="data:image/svg+xml"],
+  html[data-mode="auto"] .am-intro img[src^="data:image/svg+xml"],
+  html[data-mode="auto"] .am-panel-body img[src^="data:image/svg+xml"] {
+    background: #ffffff;
+    padding: 8px;
+    border-radius: var(--radius);
+    box-sizing: border-box;
+  }
+}

@@ -76,4 +76,4 @@ a baseline, a target, and a guardrail. Ordering = priority when goals conflict.
 <!-- Move achieved goals here with the date and final number. Don't delete
      them; they are the evidence the system works. -->
 
-- 尚未有已达标项（Step 0建仓与立宪已完成，Phase 1待用户确认后启动）。
+- 2027-01-01 — Phase 1子目标`Markdown与<details>管线`就绪：`19/19`样本外链含`target="_blank"`、`0`裸`**`、`0` SVG远程导入；护栏`am.mjs` `+1.15%`、HTML体积`+0.98%`、渲染耗时`+1.12%`、`2011/2011`测试零失败（整体`G1`–`G4`待Phase 2–3收口后移入达标）。

@@ -82,7 +82,15 @@
 
 **Verdict:** adapt — 从原始“全面深度魔改想法”收敛为**三期薄补丁架构**（剥离Layer 0配置项与Layer 2业务规则，保留全部上游重功能，并新增`test/language.test.js`英文注释约束与`src/az/`隔离策略）。
 
+### Phase 1实测结果（2027-01-01）
+- **新增独立模块**：`src/az/markdown.js`、`src/az/svg.js`、`src/az/labels.js`、`src/themes/az-enhancements.css`、`src/themes/az-details.css`、`src/runtime/az-details.js`、`test/az-phase1.test.js`；轻触上游8个文件（均为极薄单点钩子，未改动布局引擎或语言文件）。
+- **测试**：`npm test` **2011 tests / 1729 pass / 0 fail / 282 skipped / 10.9s**（含`test/language.test.js`、`test/site.test.js`、`test/style-sanitizer.test.js`、`test/bundle.test.js`及6项`test/az-phase1.test.js`全部通过）。
+- **护栏对比（vs上游`v0.6.6`）**：
+  - `skills/answer-me-with-html/scripts/am.mjs`：`1,304,385 -> 1,319,438`字节（`+1.15%`，阈值`<=15%`）。
+  - 代表性中文看板渲染体积：`539,610 -> 544,882`字节（`+0.98%`，阈值`<=15%`）。
+  - 代表性中文看板渲染耗时中位数：`165.3 -> 167.1 ms`（`+1.12%`，阈值`<=15%`）。
+- **工作区5份真实样本回放**：外链`target="_blank"`覆盖`19/19`（`100%`）、裸`**`=`0`、SVG远程导入=`0`、用户`<details>`抽屉按需挂载`toggle=True`（纯图表`.am-ch-data`与无抽屉页`toggle=False`）。
+
 **下一步**：
-1. 请`andrew-zyf`审阅并签字确认[PRINCIPLES.md](../../PRINCIPLES.md)与[GOALS.md](../../GOALS.md)；
-2. 决定上游基线测试执行通道（唤醒`az-m5m`走Takt，或显式授权本机`az-m2m`运行`npm install && npm test && npm run build`）；
-3. 确认后提交Step 0（仅`git commit`不`push`），启动Phase 1实现与回归测试。
+1. 请`andrew-zyf`确认Phase 1实测结果；
+2. 启动**Phase 2**（`--clean` / `share: external`一键外发脱敏、`--no-overwrite`与`--asset-dir`、`config`默认`cols`、430px窄屏溢出修复、`chart`/`limits`千分位与混单位告警）。

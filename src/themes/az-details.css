@@ -1,0 +1,59 @@
+/* Loaded only when a page has user details drawers (skip chart data, outline rail, and reply raw source). */
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow: hidden;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--am-fs-text);
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--fill);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary::-webkit-details-marker {
+  display: none;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary::before {
+  content: "\25B8";
+  flex: none;
+  font-size: 0.9em;
+  color: var(--ink-2);
+  transition: transform 0.14s ease;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)[open] > summary::before {
+  transform: rotate(90deg);
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary:hover {
+  color: var(--accent);
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw)[open] > summary {
+  border-bottom: 1px solid var(--line-2);
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > :not(summary) {
+  margin-inline: 12px;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > :nth-child(2) {
+  margin-top: 10px;
+}
+.am-md details:not(.am-ch-data):not(.am-outline):not(.am-reply-raw) > :last-child {
+  margin-bottom: 10px;
+}
+
+@media print {
+  .am-btn--details-toggle {
+    display: none !important;
+  }
+}

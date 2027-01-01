@@ -9,6 +9,7 @@ import { homedir } from 'node:os';
 import { extname, isAbsolute, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SECRET_DIR, SECRET_TEXT } from './code.js';
+import { sanitizeSvg } from './az/svg.js';
 
 const TYPES = {
   '.png': 'image/png',
@@ -93,8 +94,17 @@ function readImage(ref, baseDir) {
   }
   const buf = readFileSync(real);
   if (!MAGIC[type](buf)) throw new ImageError(`"${ref}" is named ${ext} but its content is not ${type === 'image/svg+xml' ? 'SVG' : type.slice(6).toUpperCase()} data; it is not embedded`, ref);
-  if (type === 'image/svg+xml' && SECRET_TEXT.test(buf.toString('utf8'))) {
-    throw new ImageError(`"${ref}" looks like it holds a key or a token; it is not embedded`, ref);
+  if (type === 'image/svg+xml') {
+    const rawSvg = buf.toString('utf8');
+    if (SECRET_TEXT.test(rawSvg)) {
+      throw new ImageError(`"${ref}" looks like it holds a key or a token; it is not embedded`, ref);
+    }
+    const { svg, removed } = sanitizeSvg(rawSvg);
+    if (removed === 0) return `data:${type};base64,${buf.toString('base64')}`;
+    const bytes = new TextEncoder().encode(svg);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return `data:${type};base64,${btoa(bin)}`;
   }
   return `data:${type};base64,${buf.toString('base64')}`;
 }

@@ -9,6 +9,9 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 export const VERSION = JSON.parse(read('../package.json')).version;
 export const BASE_CSS = read('./themes/base.css');
+export const AZ_CSS = read('./themes/az-enhancements.css');
+export const AZ_DETAILS_CSS = read('./themes/az-details.css');
+export const AZ_DETAILS_JS = read('./runtime/az-details.js');
 export const WIDTH_CSS = read('./themes/reader-width.css');
 export const WIDTH_JS = read('./runtime/reader-width.js');
 export const RUNTIME_JS = composeRuntime((file) => read(`./runtime/${file}`));
